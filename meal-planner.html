@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meal Planner - RecipeFinder</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&family=Dancing+Script:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Animation Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    
+    <!-- ECharts for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    
+    <!-- Custom Styles -->
+    <style>
+        :root {
+            --sage-green: #87A96B;
+            --warm-cream: #F7F5F3;
+            --charcoal: #2C3E50;
+            --terracotta: #D2691E;
+            --soft-gold: #F4E4BC;
+            --deep-forest: #355E3B;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--warm-cream);
+            color: var(--charcoal);
+        }
+        
+        .font-display {
+            font-family: 'Playfair Display', serif;
+        }
+        
+        .font-script {
+            font-family: 'Dancing Script', cursive;
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--terracotta);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        .meal-slot {
+            min-height: 120px;
+            border: 2px dashed #d1d5db;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .meal-slot:hover {
+            border-color: var(--sage-green);
+            background-color: rgba(135, 169, 107, 0.05);
+        }
+        
+        .meal-slot.drag-over {
+            border-color: var(--terracotta);
+            background-color: rgba(210, 105, 30, 0.1);
+            transform: scale(1.02);
+        }
+        
+        .meal-slot.has-meal {
+            border: 2px solid var(--sage-green);
+            background-color: rgba(135, 169, 107, 0.1);
+        }
+        
+        .meal-card {
+            transition: all 0.3s ease;
+            cursor: grab;
+        }
+        
+        .meal-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        
+        .meal-card.dragging {
+            opacity: 0.5;
+            transform: rotate(5deg);
+            cursor: grabbing;
+        }
+        
+        .recipe-card {
+            transition: all 0.3s ease;
+            cursor: grab;
+        }
+        
+        .recipe-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+        }
+        
+        .recipe-card.dragging {
+            opacity: 0.6;
+            transform: rotate(3deg);
+            cursor: grabbing;
+        }
+        
+        .fade-in-up {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        
+        .week-navigation {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.9);
+        }
+        
+        .nutrition-summary {
+            height: 300px;
+        }
+        
+        .floating-add {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 50;
+            transition: all 0.3s ease;
+        }
+        
+        .floating-add:hover {
+            transform: scale(1.1);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 100;
+            backdrop-filter: blur(5px);
+        }
+        
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 1rem;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-green-500 to-orange-500 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">RF</span>
+                    </div>
+                    <span class="font-display font-bold text-xl text-gray-800">RecipeFinder</span>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="index.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Home</a>
+                    <a href="search-results.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Recipes</a>
+                    <a href="meal-planner.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Meal Planner</a>
+                    <a href="shopping-list.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Shopping List</a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button class="p-2 text-gray-600 hover:text-gray-900 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                        </svg>
+                    </button>
+                    <button class="bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-2 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 transform hover:scale-105">
+                        Sign In
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <section class="pt-24 pb-8 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-8 fade-in-up">
+                <h1 class="font-display text-4xl md:text-5xl font-bold text-gray-900 mb-4">Weekly Meal Planner</h1>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">Plan your week with delicious, nutritious meals. Drag and drop recipes to create your perfect meal plan.</p>
+            </div>
+            
+            <!-- Week Navigation -->
+            <div class="week-navigation rounded-2xl p-6 mb-8 shadow-lg border fade-in-up">
+                <div class="flex items-center justify-between">
+                    <button onclick="previousWeek()" class="flex items-center space-x-2 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                        <span>Previous Week</span>
+                    </button>
+                    
+                    <div class="text-center">
+                        <h2 id="current-week" class="font-display text-2xl font-semibold text-gray-900">Week of November 11, 2024</h2>
+                        <p class="text-gray-600">Drag recipes from the sidebar to plan your meals</p>
+                    </div>
+                    
+                    <button onclick="nextWeek()" class="flex items-center space-x-2 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors">
+                        <span>Next Week</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                        </svg>
+                    </button>
+                </div>
+                
+                <div class="flex justify-center mt-6 space-x-4">
+                    <button onclick="generateShoppingList()" class="bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-2 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 font-semibold">
+                        🛒 Generate Shopping List
+                    </button>
+                    <button onclick="clearWeek()" class="bg-red-500 text-white px-6 py-2 rounded-lg hover:bg-red-600 transition-colors font-semibold">
+                        🗑️ Clear Week
+                    </button>
+                    <button onclick="saveMealPlan()" class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 transition-colors font-semibold">
+                        💾 Save Plan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <section class="pb-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                <!-- Recipe Sidebar -->
+                <div class="lg:col-span-1">
+                    <div class="bg-white rounded-2xl p-6 shadow-lg border sticky top-24">
+                        <h3 class="font-display text-xl font-semibold mb-6">Recipe Library</h3>
+                        
+                        <!-- Search and Filter -->
+                        <div class="mb-6">
+                            <input type="text" id="recipe-search" placeholder="Search recipes..." 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent mb-3">
+                            
+                            <select id="recipe-filter" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                                <option value="all">All Recipes</option>
+                                <option value="favorites">Favorites</option>
+                                <option value="recent">Recent</option>
+                                <option value="quick">Quick Meals</option>
+                                <option value="healthy">Healthy</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Recipe Cards -->
+                        <div id="recipe-sidebar" class="space-y-3 max-h-96 overflow-y-auto">
+                            <!-- Recipe cards will be populated by JavaScript -->
+                        </div>
+                        
+                        <div class="mt-6 pt-6 border-t border-gray-200">
+                            <button onclick="window.location.href='search-results.html'" class="w-full bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300 transition-colors font-medium">
+                                Browse More Recipes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Meal Planning Grid -->
+                <div class="lg:col-span-3">
+                    <div class="bg-white rounded-2xl p-6 shadow-lg border">
+                        <div class="grid grid-cols-1 md:grid-cols-7 gap-4">
+                            <!-- Days of the week -->
+                            <div class="md:col-span-7 grid grid-cols-7 gap-4 mb-4">
+                                <div class="text-center font-semibold text-gray-900 py-2">Monday</div>
+                                <div class="text-center font-semibold text-gray-900 py-2">Tuesday</div>
+                                <div class="text-center font-semibold text-gray-900 py-2">Wednesday</div>
+                                <div class="text-center font-semibold text-gray-900 py-2">Thursday</div>
+                                <div class="text-center font-semibold text-gray-900 py-2">Friday</div>
+                                <div class="text-center font-semibold text-gray-900 py-2">Saturday</div>
+                                <div class="text-center font-semibold text-gray-900 py-2">Sunday</div>
+                            </div>
+                            
+                            <!-- Breakfast Row -->
+                            <div class="md:col-span-7 grid grid-cols-7 gap-4 mb-6">
+                                <div class="col-span-7 font-semibold text-gray-700 mb-2">🌅 Breakfast</div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="monday" data-meal="breakfast" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="tuesday" data-meal="breakfast" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="wednesday" data-meal="breakfast" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="thursday" data-meal="breakfast" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="friday" data-meal="breakfast" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="saturday" data-meal="breakfast" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="sunday" data-meal="breakfast" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                            </div>
+                            
+                            <!-- Lunch Row -->
+                            <div class="md:col-span-7 grid grid-cols-7 gap-4 mb-6">
+                                <div class="col-span-7 font-semibold text-gray-700 mb-2">☀️ Lunch</div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="monday" data-meal="lunch" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="tuesday" data-meal="lunch" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="wednesday" data-meal="lunch" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="thursday" data-meal="lunch" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="friday" data-meal="lunch" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="saturday" data-meal="lunch" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="sunday" data-meal="lunch" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                            </div>
+                            
+                            <!-- Dinner Row -->
+                            <div class="md:col-span-7 grid grid-cols-7 gap-4">
+                                <div class="col-span-7 font-semibold text-gray-700 mb-2">🌙 Dinner</div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="monday" data-meal="dinner" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="tuesday" data-meal="dinner" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="wednesday" data-meal="dinner" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="thursday" data-meal="dinner" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="friday" data-meal="dinner" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="saturday" data-meal="dinner" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                                <div class="meal-slot rounded-lg p-3 flex flex-col items-center justify-center text-center" 
+                                     data-day="sunday" data-meal="dinner" ondrop="dropRecipe(event)" ondragover="allowDrop(event)">
+                                    <div class="text-gray-400 text-sm">Drop recipe here</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Nutrition Summary -->
+    <section class="py-12 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="font-display text-3xl md:text-4xl font-bold text-gray-900 mb-4">Weekly Nutrition Summary</h2>
+                <p class="text-xl text-gray-600">Track your nutritional intake for the week</p>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                <!-- Nutrition Chart -->
+                <div class="bg-gray-50 rounded-2xl p-8">
+                    <div id="nutrition-summary-chart" class="nutrition-summary"></div>
+                </div>
+                
+                <!-- Nutrition Stats -->
+                <div class="space-y-6">
+                    <div class="bg-gray-50 rounded-xl p-6">
+                        <h3 class="font-semibold text-gray-900 mb-4">Weekly Totals</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Total Meals</span>
+                                <span id="total-meals" class="font-semibold">0</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Avg Calories/Day</span>
+                                <span id="avg-calories" class="font-semibold">0</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Total Cook Time</span>
+                                <span id="total-cook-time" class="font-semibold">0 min</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-green-50 rounded-xl p-6">
+                        <h3 class="font-semibold text-green-900 mb-4">Nutritional Balance</h3>
+                        <div class="space-y-2 text-green-800">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-green-600">✓</span>
+                                <span id="protein-status">Adequate protein intake</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-green-600">✓</span>
+                                <span id="fiber-status">Good fiber content</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-green-600">✓</span>
+                                <span id="variety-status">Balanced meal variety</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-blue-50 rounded-xl p-6">
+                        <h3 class="font-semibold text-blue-900 mb-4">Recommendations</h3>
+                        <div id="recommendations" class="space-y-2 text-blue-800 text-sm">
+                            <div>Add more vegetables to your meals</div>
+                            <div>Include more whole grains</div>
+                            <div>Try to vary your protein sources</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Floating Add Button -->
+    <div class="floating-add">
+        <button onclick="showQuickAdd()" class="w-14 h-14 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-full shadow-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Quick Add Modal -->
+    <div id="quick-add-modal" class="modal">
+        <div class="modal-content p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="font-display text-xl font-semibold">Quick Add Recipe</h3>
+                <button onclick="closeQuickAdd()" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Select Recipe</label>
+                    <select id="quick-recipe-select" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                        <!-- Options will be populated by JavaScript -->
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Day</label>
+                    <select id="quick-day-select" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                        <option value="monday">Monday</option>
+                        <option value="tuesday">Tuesday</option>
+                        <option value="wednesday">Wednesday</option>
+                        <option value="thursday">Thursday</option>
+                        <option value="friday">Friday</option>
+                        <option value="saturday">Saturday</option>
+                        <option value="sunday">Sunday</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Meal</label>
+                    <select id="quick-meal-select" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                        <option value="breakfast">Breakfast</option>
+                        <option value="lunch">Lunch</option>
+                        <option value="dinner">Dinner</option>
+                    </select>
+                </div>
+                
+                <div class="flex space-x-3 pt-4">
+                    <button onclick="addQuickRecipe()" class="flex-1 bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors font-medium">
+                        Add Recipe
+                    </button>
+                    <button onclick="closeQuickAdd()" class="flex-1 bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300 transition-colors font-medium">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <div class="flex items-center justify-center space-x-2 mb-4">
+                    <div class="w-8 h-8 bg-gradient-to-br from-green-500 to-orange-500 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">RF</span>
+                    </div>
+                    <span class="font-display font-bold text-xl">RecipeFinder</span>
+                </div>
+                <p class="text-gray-400 mb-6">Discover, plan, and cook amazing meals every day</p>
+                <p class="text-sm text-gray-500">© 2024 RecipeFinder. All rights reserved. Made with ❤️ for food lovers everywhere.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+    <script>
+        // Meal Planner Page JavaScript
+        class MealPlannerPage {
+            constructor() {
+                this.currentWeek = new Date();
+                this.mealPlan = JSON.parse(localStorage.getItem('mealPlan') || '{}');
+                this.draggedRecipe = null;
+                
+                this.init();
+            }
+            
+            init() {
+                this.initializeWeek();
+                this.populateRecipeSidebar();
+                this.loadMealPlan();
+                this.initializeEventListeners();
+                this.initializeAnimations();
+                this.updateNutritionSummary();
+            }
+            
+            initializeWeek() {
+                // Set to start of week (Monday)
+                const day = this.currentWeek.getDay();
+                const diff = this.currentWeek.getDate() - day + (day === 0 ? -6 : 1);
+                this.currentWeek = new Date(this.currentWeek.setDate(diff));
+                
+                this.updateWeekDisplay();
+            }
+            
+            updateWeekDisplay() {
+                const options = { year: 'numeric', month: 'long', day: 'numeric' };
+                const weekStart = this.currentWeek.toLocaleDateString('en-US', options);
+                document.getElementById('current-week').textContent = `Week of ${weekStart}`;
+            }
+            
+            populateRecipeSidebar() {
+                const sidebar = document.getElementById('recipe-sidebar');
+                const recipes = window.recipeFinder.recipes;
+                
+                sidebar.innerHTML = recipes.map(recipe => `
+                    <div class="recipe-card bg-gray-50 rounded-lg p-3 cursor-grab" 
+                         draggable="true" 
+                         ondragstart="dragStart(event, ${recipe.id})"
+                         onclick="showRecipeDetails(${recipe.id})">
+                        <div class="flex items-center space-x-3">
+                            <img src="${recipe.image}" alt="${recipe.title}" class="w-12 h-12 object-cover rounded-lg">
+                            <div class="flex-1 min-w-0">
+                                <h4 class="font-semibold text-gray-900 text-sm truncate">${recipe.title}</h4>
+                                <div class="flex items-center space-x-2 text-xs text-gray-500">
+                                    <span>${recipe.cookTime}min</span>
+                                    <span>•</span>
+                                    <span class="text-yellow-400">${this.generateStars(recipe.rating)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            loadMealPlan() {
+                // Clear existing meals
+                document.querySelectorAll('.meal-slot').forEach(slot => {
+                    slot.innerHTML = '<div class="text-gray-400 text-sm">Drop recipe here</div>';
+                    slot.classList.remove('has-meal');
+                });
+                
+                // Load saved meal plan
+                Object.keys(this.mealPlan).forEach(day => {
+                    Object.keys(this.mealPlan[day]).forEach(meal => {
+                        const recipeId = this.mealPlan[day][meal];
+                        const recipe = window.recipeFinder.recipes.find(r => r.id === recipeId);
+                        if (recipe) {
+                            this.addMealToSlot(day, meal, recipe);
+                        }
+                    });
+                });
+            }
+            
+            addMealToSlot(day, meal, recipe) {
+                const slot = document.querySelector(`[data-day="${day}"][data-meal="${meal}"]`);
+                if (slot) {
+                    slot.innerHTML = `
+                        <div class="meal-card bg-white rounded-lg p-2 shadow-sm border border-green-200">
+                            <img src="${recipe.image}" alt="${recipe.title}" class="w-full h-16 object-cover rounded mb-2">
+                            <h5 class="font-semibold text-xs text-gray-900 truncate">${recipe.title}</h5>
+                            <div class="flex items-center justify-between text-xs text-gray-500 mt-1">
+                                <span>${recipe.cookTime}min</span>
+                                <button onclick="removeMeal('${day}', '${meal}')" class="text-red-500 hover:text-red-700">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    slot.classList.add('has-meal');
+                }
+            }
+            
+            initializeEventListeners() {
+                // Recipe search and filter
+                document.getElementById('recipe-search').addEventListener('input', (e) => {
+                    this.filterRecipes(e.target.value, document.getElementById('recipe-filter').value);
+                });
+                
+                document.getElementById('recipe-filter').addEventListener('change', (e) => {
+                    this.filterRecipes(document.getElementById('recipe-search').value, e.target.value);
+                });
+            }
+            
+            initializeAnimations() {
+                anime({
+                    targets: '.fade-in-up',
+                    opacity: [0, 1],
+                    translateY: [30, 0],
+                    duration: 800,
+                    delay: anime.stagger(200),
+                    easing: 'easeOutQuart'
+                });
+            }
+            
+            filterRecipes(searchTerm, filter) {
+                const sidebar = document.getElementById('recipe-sidebar');
+                let recipes = window.recipeFinder.recipes;
+                
+                // Apply search filter
+                if (searchTerm) {
+                    recipes = recipes.filter(recipe => 
+                        recipe.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                        recipe.ingredients.some(ingredient => 
+                            ingredient.toLowerCase().includes(searchTerm.toLowerCase())
+                        )
+                    );
+                }
+                
+                // Apply category filter
+                switch (filter) {
+                    case 'favorites':
+                        recipes = recipes.filter(recipe => 
+                            window.recipeFinder.favorites.includes(recipe.id)
+                        );
+                        break;
+                    case 'quick':
+                        recipes = recipes.filter(recipe => recipe.cookTime <= 30);
+                        break;
+                    case 'healthy':
+                        recipes = recipes.filter(recipe => 
+                            recipe.dietary.includes('healthy') || recipe.calories < 400
+                        );
+                        break;
+                    case 'recent':
+                        // Show last 10 recipes
+                        recipes = recipes.slice(-10);
+                        break;
+                }
+                
+                sidebar.innerHTML = recipes.map(recipe => `
+                    <div class="recipe-card bg-gray-50 rounded-lg p-3 cursor-grab" 
+                         draggable="true" 
+                         ondragstart="dragStart(event, ${recipe.id})"
+                         onclick="showRecipeDetails(${recipe.id})">
+                        <div class="flex items-center space-x-3">
+                            <img src="${recipe.image}" alt="${recipe.title}" class="w-12 h-12 object-cover rounded-lg">
+                            <div class="flex-1 min-w-0">
+                                <h4 class="font-semibold text-gray-900 text-sm truncate">${recipe.title}</h4>
+                                <div class="flex items-center space-x-2 text-xs text-gray-500">
+                                    <span>${recipe.cookTime}min</span>
+                                    <span>•</span>
+                                    <span class="text-yellow-400">${this.generateStars(recipe.rating)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            updateNutritionSummary() {
+                const nutritionData = this.calculateWeeklyNutrition();
+                
+                // Update stats
+                document.getElementById('total-meals').textContent = nutritionData.totalMeals;
+                document.getElementById('avg-calories').textContent = Math.round(nutritionData.avgCalories);
+                document.getElementById('total-cook-time').textContent = nutritionData.totalCookTime + ' min';
+                
+                // Initialize nutrition chart
+                this.initializeNutritionChart(nutritionData);
+            }
+            
+            calculateWeeklyNutrition() {
+                let totalMeals = 0;
+                let totalCalories = 0;
+                let totalCookTime = 0;
+                let totalProtein = 0;
+                let totalCarbs = 0;
+                let totalFat = 0;
+                let totalFiber = 0;
+                
+                Object.keys(this.mealPlan).forEach(day => {
+                    Object.keys(this.mealPlan[day]).forEach(meal => {
+                        const recipeId = this.mealPlan[day][meal];
+                        const recipe = window.recipeFinder.recipes.find(r => r.id === recipeId);
+                        
+                        if (recipe) {
+                            totalMeals++;
+                            totalCalories += recipe.calories || 0;
+                            totalCookTime += recipe.cookTime || 0;
+                            
+                            if (recipe.nutrition) {
+                                totalProtein += recipe.nutrition.protein || 0;
+                                totalCarbs += recipe.nutrition.carbs || 0;
+                                totalFat += recipe.nutrition.fat || 0;
+                                totalFiber += recipe.nutrition.fiber || 0;
+                            }
+                        }
+                    });
+                });
+                
+                return {
+                    totalMeals,
+                    totalCalories,
+                    avgCalories: totalMeals > 0 ? totalCalories / 7 : 0,
+                    totalCookTime,
+                    totalProtein,
+                    totalCarbs,
+                    totalFat,
+                    totalFiber
+                };
+            }
+            
+            initializeNutritionChart(nutritionData) {
+                const chartDom = document.getElementById('nutrition-summary-chart');
+                const myChart = echarts.init(chartDom);
+                
+                const option = {
+                    tooltip: {
+                        trigger: 'item',
+                        formatter: '{a} <br/>{b}: {c}g ({d}%)'
+                    },
+                    legend: {
+                        orient: 'vertical',
+                        left: 'left',
+                        data: ['Protein', 'Carbs', 'Fat', 'Fiber']
+                    },
+                    series: [
+                        {
+                            name: 'Weekly Nutrition',
+                            type: 'pie',
+                            radius: ['40%', '70%'],
+                            center: ['60%', '50%'],
+                            avoidLabelOverlap: false,
+                            itemStyle: {
+                                borderRadius: 10,
+                                borderColor: '#fff',
+                                borderWidth: 2
+                            },
+                            label: {
+                                show: false,
+                                position: 'center'
+                            },
+                            emphasis: {
+                                label: {
+                                    show: true,
+                                    fontSize: '18',
+                                    fontWeight: 'bold'
+                                }
+                            },
+                            labelLine: {
+                                show: false
+                            },
+                            data: [
+                                { value: nutritionData.totalProtein, name: 'Protein', itemStyle: { color: '#87A96B' } },
+                                { value: nutritionData.totalCarbs, name: 'Carbs', itemStyle: { color: '#D2691E' } },
+                                { value: nutritionData.totalFat, name: 'Fat', itemStyle: { color: '#F4E4BC' } },
+                                { value: nutritionData.totalFiber, name: 'Fiber', itemStyle: { color: '#355E3B' } }
+                            ]
+                        }
+                    ]
+                };
+                
+                myChart.setOption(option);
+                
+                // Make chart responsive
+                window.addEventListener('resize', () => {
+                    myChart.resize();
+                });
+            }
+            
+            generateStars(rating) {
+                const fullStars = Math.floor(rating);
+                const hasHalfStar = rating % 1 >= 0.5;
+                let stars = '★'.repeat(fullStars);
+                if (hasHalfStar) stars += '☆';
+                stars += '☆'.repeat(5 - Math.ceil(rating));
+                return stars;
+            }
+            
+            saveMealPlan() {
+                localStorage.setItem('mealPlan', JSON.stringify(this.mealPlan));
+                window.recipeFinder.showNotification('Meal plan saved successfully!', 'success');
+            }
+            
+            clearWeek() {
+                if (confirm('Are you sure you want to clear this week\'s meal plan?')) {
+                    this.mealPlan = {};
+                    this.loadMealPlan();
+                    this.updateNutritionSummary();
+                    localStorage.setItem('mealPlan', JSON.stringify(this.mealPlan));
+                    window.recipeFinder.showNotification('Meal plan cleared!', 'info');
+                }
+            }
+            
+            previousWeek() {
+                this.currentWeek.setDate(this.currentWeek.getDate() - 7);
+                this.updateWeekDisplay();
+                // In a real app, you'd load the meal plan for this week
+            }
+            
+            nextWeek() {
+                this.currentWeek.setDate(this.currentWeek.getDate() + 7);
+                this.updateWeekDisplay();
+                // In a real app, you'd load the meal plan for this week
+            }
+        }
+        
+        // Drag and Drop Functions
+        function dragStart(event, recipeId) {
+            event.dataTransfer.setData('text/plain', recipeId);
+            event.target.classList.add('dragging');
+            mealPlannerPage.draggedRecipe = recipeId;
+        }
+        
+        function dragEnd(event) {
+            event.target.classList.remove('dragging');
+            mealPlannerPage.draggedRecipe = null;
+        }
+        
+        function allowDrop(event) {
+            event.preventDefault();
+            event.target.classList.add('drag-over');
+        }
+        
+        function dragLeave(event) {
+            event.target.classList.remove('drag-over');
+        }
+        
+        function dropRecipe(event) {
+            event.preventDefault();
+            event.target.classList.remove('drag-over');
+            
+            const recipeId = parseInt(event.dataTransfer.getData('text/plain'));
+            const day = event.target.dataset.day;
+            const meal = event.target.dataset.meal;
+            
+            if (recipeId && day && meal) {
+                const recipe = window.recipeFinder.recipes.find(r => r.id === recipeId);
+                if (recipe) {
+                    // Add to meal plan
+                    if (!mealPlannerPage.mealPlan[day]) {
+                        mealPlannerPage.mealPlan[day] = {};
+                    }
+                    mealPlannerPage.mealPlan[day][meal] = recipeId;
+                    
+                    // Update UI
+                    mealPlannerPage.addMealToSlot(day, meal, recipe);
+                    mealPlannerPage.updateNutritionSummary();
+                    
+                    // Save to localStorage
+                    localStorage.setItem('mealPlan', JSON.stringify(mealPlannerPage.mealPlan));
+                    
+                    // Show success message
+                    window.recipeFinder.showNotification(`${recipe.title} added to ${day} ${meal}!`, 'success');
+                }
+            }
+        }
+        
+        function removeMeal(day, meal) {
+            if (mealPlannerPage.mealPlan[day] && mealPlannerPage.mealPlan[day][meal]) {
+                delete mealPlannerPage.mealPlan[day][meal];
+                
+                // Update UI
+                const slot = document.querySelector(`[data-day="${day}"][data-meal="${meal}"]`);
+                slot.innerHTML = '<div class="text-gray-400 text-sm">Drop recipe here</div>';
+                slot.classList.remove('has-meal');
+                
+                mealPlannerPage.updateNutritionSummary();
+                localStorage.setItem('mealPlan', JSON.stringify(mealPlannerPage.mealPlan));
+                
+                window.recipeFinder.showNotification('Meal removed from plan', 'info');
+            }
+        }
+        
+        function generateShoppingList() {
+            const ingredients = new Map();
+            
+            Object.keys(mealPlannerPage.mealPlan).forEach(day => {
+                Object.keys(mealPlannerPage.mealPlan[day]).forEach(meal => {
+                    const recipeId = mealPlannerPage.mealPlan[day][meal];
+                    const recipe = window.recipeFinder.recipes.find(r => r.id === recipeId);
+                    
+                    if (recipe) {
+                        recipe.ingredients.forEach(ingredient => {
+                            const count = ingredients.get(ingredient) || 0;
+                            ingredients.set(ingredient, count + 1);
+                        });
+                    }
+                });
+            });
+            
+            const shoppingList = Array.from(ingredients.entries()).map(([ingredient, count]) => ({
+                ingredient,
+                count,
+                purchased: false
+            }));
+            
+            localStorage.setItem('shoppingList', JSON.stringify(shoppingList));
+            window.recipeFinder.showNotification('Shopping list generated!', 'success');
+            
+            // Redirect to shopping list page
+            setTimeout(() => {
+                window.location.href = 'shopping-list.html';
+            }, 1000);
+        }
+        
+        function showRecipeDetails(recipeId) {
+            localStorage.setItem('selectedRecipe', recipeId);
+            window.open('recipe-detail.html', '_blank');
+        }
+        
+        function showQuickAdd() {
+            const modal = document.getElementById('quick-add-modal');
+            const recipeSelect = document.getElementById('quick-recipe-select');
+            
+            // Populate recipe options
+            recipeSelect.innerHTML = window.recipeFinder.recipes.map(recipe => 
+                `<option value="${recipe.id}">${recipe.title}</option>`
+            ).join('');
+            
+            modal.classList.add('show');
+        }
+        
+        function closeQuickAdd() {
+            document.getElementById('quick-add-modal').classList.remove('show');
+        }
+        
+        function addQuickRecipe() {
+            const recipeId = parseInt(document.getElementById('quick-recipe-select').value);
+            const day = document.getElementById('quick-day-select').value;
+            const meal = document.getElementById('quick-meal-select').value;
+            
+            const recipe = window.recipeFinder.recipes.find(r => r.id === recipeId);
+            if (recipe) {
+                // Add to meal plan
+                if (!mealPlannerPage.mealPlan[day]) {
+                    mealPlannerPage.mealPlan[day] = {};
+                }
+                mealPlannerPage.mealPlan[day][meal] = recipeId;
+                
+                // Update UI
+                mealPlannerPage.addMealToSlot(day, meal, recipe);
+                mealPlannerPage.updateNutritionSummary();
+                
+                // Save to localStorage
+                localStorage.setItem('mealPlan', JSON.stringify(mealPlannerPage.mealPlan));
+                
+                closeQuickAdd();
+                window.recipeFinder.showNotification(`${recipe.title} added to ${day} ${meal}!`, 'success');
+            }
+        }
+        
+        // Global functions
+        function previousWeek() {
+            mealPlannerPage.previousWeek();
+        }
+        
+        function nextWeek() {
+            mealPlannerPage.nextWeek();
+        }
+        
+        function clearWeek() {
+            mealPlannerPage.clearWeek();
+        }
+        
+        function saveMealPlan() {
+            mealPlannerPage.saveMealPlan();
+        }
+        
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            window.mealPlannerPage = new MealPlannerPage();
+        });
+    </script>
+</body>
+</html>

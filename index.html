@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RecipeFinder - Discover, Plan, Cook</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&family=Dancing+Script:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Animation Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/js/splide.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/css/splide.min.css" rel="stylesheet">
+    
+    <!-- ECharts for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    
+    <!-- Custom Styles -->
+    <style>
+        :root {
+            --sage-green: #87A96B;
+            --warm-cream: #F7F5F3;
+            --charcoal: #2C3E50;
+            --terracotta: #D2691E;
+            --soft-gold: #F4E4BC;
+            --deep-forest: #355E3B;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--warm-cream);
+            color: var(--charcoal);
+        }
+        
+        .font-display {
+            font-family: 'Playfair Display', serif;
+        }
+        
+        .font-script {
+            font-family: 'Dancing Script', cursive;
+        }
+        
+        .hero-bg {
+            background: linear-gradient(135deg, rgba(135, 169, 107, 0.1) 0%, rgba(210, 105, 30, 0.1) 100%);
+        }
+        
+        .recipe-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        
+        .recipe-card:hover {
+            transform: translateY(-8px) rotateX(5deg);
+            box-shadow: 0 20px 40px rgba(44, 62, 80, 0.15);
+        }
+        
+        .search-bar {
+            transition: all 0.4s ease;
+            backdrop-filter: blur(10px);
+        }
+        
+        .search-bar:focus-within {
+            transform: scale(1.02);
+            box-shadow: 0 0 0 3px rgba(135, 169, 107, 0.3);
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--terracotta);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        .filter-chip {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .filter-chip:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .filter-chip.active {
+            background: var(--sage-green);
+            color: white;
+        }
+        
+        .floating-animation {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .fade-in-up {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        
+        .stagger-item {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-green-500 to-orange-500 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-sm cursor-pointer">RF</span>
+                    </div>
+                    <span class="font-display font-bold text-xl text-gray-800 cursor-pointer">RecipeFinder</span>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="index.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Home</a>
+                    <a href="search-results.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Recipes</a>
+                    <a href="meal-planner.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Meal Planner</a>
+                    <a href="shopping-list.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Shopping List</a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <a href="/favorite" class="p-2 text-gray-600 hover:text-gray-900 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                        </svg>
+                    </a>
+                    <a  href="/sign-in" class="bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-2 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 transform hover:scale-105">
+                        Sign In
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="relative min-h-screen flex items-center justify-center hero-bg pt-16">
+        <div class="absolute inset-0 z-0">
+            <img src="resources/hero-kitchen.jpg" alt="Modern Kitchen" class="w-full h-full object-cover opacity-60">
+            <div class="absolute inset-0 bg-gradient-to-br from-green-900/20 via-transparent to-orange-900/20"></div>
+        </div>
+        
+        <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h1 class="font-display text-5xl md:text-7xl font-bold text-white mb-6 fade-in-up">
+                Discover Your Next
+                <span class="bg-gradient-to-r from-orange-400 to-yellow-400 bg-clip-text text-transparent">Favorite Recipe</span>
+            </h1>
+            
+            <p class="text-xl md:text-2xl text-white/90 mb-12 max-w-3xl mx-auto fade-in-up">
+                Search recipes by ingredients, plan your weekly meals, and generate smart shopping lists. 
+                Your culinary adventure starts here.
+            </p>
+            
+            <!-- Search Bar -->
+            <div class="max-w-4xl mx-auto mb-12 fade-in-up">
+                <div class="search-bar bg-white/90 rounded-2xl p-6 shadow-2xl">
+                    <div class="flex flex-col lg:flex-row gap-4">
+                        <div class="flex-1">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Search by ingredients</label>
+                            <input type="text" id="hero-search" placeholder="e.g., chicken, tomatoes, garlic..." 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-lg">
+                        </div>
+                        <div class="flex items-end">
+                            <button onclick="performSearch()" class="w-full lg:w-auto bg-gradient-to-r from-green-500 to-green-600 text-white px-8 py-3 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 transform hover:scale-105 font-semibold text-lg">
+                                Search Recipes
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Filters -->
+                    <div class="flex flex-wrap gap-3 mt-4">
+                        <span class="text-sm text-gray-600 mr-2">Quick filters:</span>
+                        <button class="filter-chip px-3 py-1 bg-gray-100 rounded-full text-sm font-medium" data-filter="vegetarian">🌱 Vegetarian</button>
+                        <button class="filter-chip px-3 py-1 bg-gray-100 rounded-full text-sm font-medium" data-filter="quick">⚡ Under 30 min</button>
+                        <button class="filter-chip px-3 py-1 bg-gray-100 rounded-full text-sm font-medium" data-filter="healthy">💚 Healthy</button>
+                        <button class="filter-chip px-3 py-1 bg-gray-100 rounded-full text-sm font-medium" data-filter="comfort">🍲 Comfort Food</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Stats -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-white fade-in-up">
+                <div class="text-center">
+                    <div class="text-3xl font-bold mb-1">50K+</div>
+                    <div class="text-sm opacity-80">Recipes</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-3xl font-bold mb-1">1M+</div>
+                    <div class="text-sm opacity-80">Meals Planned</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-3xl font-bold mb-1">500K+</div>
+                    <div class="text-sm opacity-80">Happy Cooks</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-3xl font-bold mb-1">4.9★</div>
+                    <div class="text-sm opacity-80">User Rating</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Featured Recipes -->
+    <section class="py-20 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="font-display text-4xl md:text-5xl font-bold text-gray-900 mb-4">Featured Recipes</h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">Discover trending recipes loved by our community of home cooks</p>
+            </div>
+            
+            <div class="splide" id="featured-recipes">
+                <div class="splide__track">
+                    <ul class="splide__list">
+                        <li class="splide__slide">
+                            <div class="recipe-card bg-white rounded-2xl shadow-lg overflow-hidden mx-2">
+                                <img src="resources/healthy-salad.jpg" alt="Mediterranean Quinoa Salad" class="w-full h-48 object-cover">
+                                <div class="p-6">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-sm font-medium text-green-600">🥗 Healthy</span>
+                                        <span class="text-sm text-gray-500">25 min</span>
+                                    </div>
+                                    <h3 class="font-display text-xl font-semibold mb-2">Mediterranean Quinoa Salad</h3>
+                                    <p class="text-gray-600 text-sm mb-4">Fresh vegetables, quinoa, and feta cheese tossed in a lemon vinaigrette</p>
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center space-x-1">
+                                            <span class="text-yellow-400">★★★★★</span>
+                                            <span class="text-sm text-gray-500">(4.8)</span>
+                                        </div>
+                                        <button class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors text-sm font-medium">
+                                            View Recipe
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                        
+                        <li class="splide__slide">
+                            <div class="recipe-card bg-white rounded-2xl shadow-lg overflow-hidden mx-2">
+                                <img src="resources/asian-cuisine.jpg" alt="Asian Stir-Fry" class="w-full h-48 object-cover">
+                                <div class="p-6">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-sm font-medium text-orange-600">🥢 Asian</span>
+                                        <span class="text-sm text-gray-500">20 min</span>
+                                    </div>
+                                    <h3 class="font-display text-xl font-semibold mb-2">Asian Vegetable Stir-Fry</h3>
+                                    <p class="text-gray-600 text-sm mb-4">Colorful vegetables wok-tossed with ginger, garlic, and soy sauce</p>
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center space-x-1">
+                                            <span class="text-yellow-400">★★★★☆</span>
+                                            <span class="text-sm text-gray-500">(4.6)</span>
+                                        </div>
+                                        <button class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors text-sm font-medium">
+                                            View Recipe
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                        
+                        <li class="splide__slide">
+                            <div class="recipe-card bg-white rounded-2xl shadow-lg overflow-hidden mx-2">
+                                <img src="resources/pizza-gourmet.jpg" alt="Gourmet Pizza" class="w-full h-48 object-cover">
+                                <div class="p-6">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-sm font-medium text-red-600">🍕 Italian</span>
+                                        <span class="text-sm text-gray-500">35 min</span>
+                                    </div>
+                                    <h3 class="font-display text-xl font-semibold mb-2">Gourmet Margherita Pizza</h3>
+                                    <p class="text-gray-600 text-sm mb-4">Homemade dough with fresh mozzarella, basil, and tomato sauce</p>
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center space-x-1">
+                                            <span class="text-yellow-400">★★★★★</span>
+                                            <span class="text-sm text-gray-500">(4.9)</span>
+                                        </div>
+                                        <button class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors text-sm font-medium">
+                                            View Recipe
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                        
+                        <li class="splide__slide">
+                            <div class="recipe-card bg-white rounded-2xl shadow-lg overflow-hidden mx-2">
+                                <img src="resources/ramen-bowl.jpg" alt="Ramen Bowl" class="w-full h-48 object-cover">
+                                <div class="p-6">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-sm font-medium text-purple-600">🍜 Japanese</span>
+                                        <span class="text-sm text-gray-500">45 min</span>
+                                    </div>
+                                    <h3 class="font-display text-xl font-semibold mb-2">Tonkotsu Ramen Bowl</h3>
+                                    <p class="text-gray-600 text-sm mb-4">Rich pork broth with noodles, soft-boiled egg, and green onions</p>
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center space-x-1">
+                                            <span class="text-yellow-400">★★★★★</span>
+                                            <span class="text-sm text-gray-500">(4.7)</span>
+                                        </div>
+                                        <button class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors text-sm font-medium">
+                                            View Recipe
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                        
+                        <li class="splide__slide">
+                            <div class="recipe-card bg-white rounded-2xl shadow-lg overflow-hidden mx-2">
+                                <img src="resources/grilled-steak.jpg" alt="Grilled Steak" class="w-full h-48 object-cover">
+                                <div class="p-6">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-sm font-medium text-brown-600">🥩 American</span>
+                                        <span class="text-sm text-gray-500">30 min</span>
+                                    </div>
+                                    <h3 class="font-display text-xl font-semibold mb-2">Perfect Grilled Steak</h3>
+                                    <p class="text-gray-600 text-sm mb-4">Juicy ribeye with herb butter and roasted vegetables</p>
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center space-x-1">
+                                            <span class="text-yellow-400">★★★★☆</span>
+                                            <span class="text-sm text-gray-500">(4.5)</span>
+                                        </div>
+                                        <button class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors text-sm font-medium">
+                                            View Recipe
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works -->
+    <section class="py-20 bg-gray-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="font-display text-4xl md:text-5xl font-bold text-gray-900 mb-4">How It Works</h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">Get from hungry to happy in just a few simple steps</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-12">
+                <div class="text-center stagger-item">
+                    <div class="w-20 h-20 bg-gradient-to-br from-green-400 to-green-600 rounded-full flex items-center justify-center mx-auto mb-6 floating-animation">
+                        <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-display text-2xl font-semibold mb-4">1. Search & Discover</h3>
+                    <p class="text-gray-600">Enter ingredients you have, browse by cuisine, or explore trending recipes. Our smart search helps you find exactly what you're craving.</p>
+                </div>
+                
+                <div class="text-center stagger-item">
+                    <div class="w-20 h-20 bg-gradient-to-br from-orange-400 to-orange-600 rounded-full flex items-center justify-center mx-auto mb-6 floating-animation" style="animation-delay: 0.5s;">
+                        <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-display text-2xl font-semibold mb-4">2. Plan Your Week</h3>
+                    <p class="text-gray-600">Drag and drop recipes into your weekly meal planner. Balance nutrition, save time, and reduce food waste with smart planning.</p>
+                </div>
+                
+                <div class="text-center stagger-item">
+                    <div class="w-20 h-20 bg-gradient-to-br from-purple-400 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-6 floating-animation" style="animation-delay: 1s;">
+                        <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-display text-2xl font-semibold mb-4">3. Shop & Cook</h3>
+                    <p class="text-gray-600">Generate smart shopping lists from your meal plan. Get organized, save money, and enjoy stress-free cooking every day.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <div class="flex items-center justify-center space-x-2 mb-4">
+                    <div class="w-8 h-8 bg-gradient-to-br from-green-500 to-orange-500 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">RF</span>
+                    </div>
+                    <span class="font-display font-bold text-xl">RecipeFinder</span>
+                </div>
+                <p class="text-gray-400 mb-6">Discover, plan, and cook amazing meals every day</p>
+                <p class="text-sm text-gray-500">© 2024 RecipeFinder. All rights reserved. Made with ❤️ for food lovers everywhere.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+</body>
+</html>

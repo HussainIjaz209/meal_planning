@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recipe Detail - RecipeFinder</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&family=Dancing+Script:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Animation Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    
+    <!-- ECharts for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    
+    <!-- Custom Styles -->
+    <style>
+        :root {
+            --sage-green: #87A96B;
+            --warm-cream: #F7F5F3;
+            --charcoal: #2C3E50;
+            --terracotta: #D2691E;
+            --soft-gold: #F4E4BC;
+            --deep-forest: #355E3B;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--warm-cream);
+            color: var(--charcoal);
+        }
+        
+        .font-display {
+            font-family: 'Playfair Display', serif;
+        }
+        
+        .font-script {
+            font-family: 'Dancing Script', cursive;
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--terracotta);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        .fade-in-up {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        
+        .ingredient-item {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .ingredient-item:hover {
+            background-color: rgba(135, 169, 107, 0.1);
+            transform: translateX(4px);
+        }
+        
+        .ingredient-item.checked {
+            background-color: rgba(135, 169, 107, 0.2);
+            text-decoration: line-through;
+            opacity: 0.7;
+        }
+        
+        .step-item {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .step-item:hover {
+            background-color: rgba(210, 105, 30, 0.1);
+        }
+        
+        .step-item.active {
+            background-color: rgba(210, 105, 30, 0.2);
+            border-left: 4px solid var(--terracotta);
+        }
+        
+        .step-item.completed {
+            background-color: rgba(135, 169, 107, 0.2);
+            border-left: 4px solid var(--sage-green);
+        }
+        
+        .serving-calculator {
+            background: linear-gradient(135deg, rgba(135, 169, 107, 0.1) 0%, rgba(210, 105, 30, 0.1) 100%);
+            backdrop-filter: blur(10px);
+        }
+        
+        .nutrition-chart {
+            height: 300px;
+        }
+        
+        .timer-display {
+            font-family: 'Courier New', monospace;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        
+        .floating-action {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 50;
+            transition: all 0.3s ease;
+        }
+        
+        .floating-action:hover {
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-green-500 to-orange-500 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">RF</span>
+                    </div>
+                    <span class="font-display font-bold text-xl text-gray-800">RecipeFinder</span>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="index.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Home</a>
+                    <a href="search-results.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Recipes</a>
+                    <a href="meal-planner.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Meal Planner</a>
+                    <a href="shopping-list.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Shopping List</a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button class="p-2 text-gray-600 hover:text-gray-900 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                        </svg>
+                    </button>
+                    <button class="bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-2 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 transform hover:scale-105">
+                        Sign In
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Recipe Hero -->
+    <section class="pt-24 pb-8 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <div class="fade-in-up">
+                    <div class="flex items-center space-x-2 mb-4">
+                        <span id="recipe-cuisine" class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">Mediterranean</span>
+                        <div class="flex items-center space-x-1">
+                            <span id="recipe-rating" class="text-yellow-400">★★★★★</span>
+                            <span class="text-sm text-gray-500">(4.8)</span>
+                        </div>
+                    </div>
+                    
+                    <h1 id="recipe-title" class="font-display text-4xl md:text-5xl font-bold text-gray-900 mb-4">Mediterranean Quinoa Salad</h1>
+                    
+                    <p id="recipe-description" class="text-xl text-gray-600 mb-6">Fresh vegetables, quinoa, and feta cheese tossed in a lemon vinaigrette. A perfect healthy meal that's both nutritious and delicious.</p>
+                    
+                    <div class="grid grid-cols-3 gap-6 mb-8">
+                        <div class="text-center">
+                            <div id="recipe-time" class="text-2xl font-bold text-gray-900">25</div>
+                            <div class="text-sm text-gray-500">Minutes</div>
+                        </div>
+                        <div class="text-center">
+                            <div id="recipe-difficulty" class="text-2xl font-bold text-gray-900">Easy</div>
+                            <div class="text-sm text-gray-500">Difficulty</div>
+                        </div>
+                        <div class="text-center">
+                            <div id="recipe-calories" class="text-2xl font-bold text-gray-900">320</div>
+                            <div class="text-sm text-gray-500">Calories</div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <button onclick="toggleFavorite(currentRecipe.id)" id="favorite-btn" class="flex-1 bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-3 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 transform hover:scale-105 font-semibold">
+                            ❤️ Add to Favorites
+                        </button>
+                        <button onclick="addToMealPlan(currentRecipe.id)" class="flex-1 bg-gray-200 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-300 transition-all duration-300 font-semibold">
+                            📅 Add to Meal Plan
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="fade-in-up">
+                    <img id="recipe-image" src="resources/healthy-salad.jpg" alt="Recipe Image" class="w-full h-96 object-cover rounded-2xl shadow-2xl">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Recipe Content -->
+    <section class="py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
+                <!-- Ingredients & Serving Calculator -->
+                <div class="lg:col-span-1">
+                    <!-- Serving Calculator -->
+                    <div class="serving-calculator rounded-2xl p-6 mb-8 shadow-lg border">
+                        <h3 class="font-display text-xl font-semibold mb-4">Serving Size</h3>
+                        <div class="flex items-center space-x-4">
+                            <button onclick="adjustServings(-1)" class="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300 transition-colors">
+                                <span class="text-xl font-bold">-</span>
+                            </button>
+                            <div class="text-center">
+                                <div id="serving-count" class="text-2xl font-bold text-gray-900">4</div>
+                                <div class="text-sm text-gray-500">servings</div>
+                            </div>
+                            <button onclick="adjustServings(1)" class="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300 transition-colors">
+                                <span class="text-xl font-bold">+</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Ingredients -->
+                    <div class="bg-white rounded-2xl p-6 shadow-lg border">
+                        <h3 class="font-display text-xl font-semibold mb-6">Ingredients</h3>
+                        <div id="ingredients-list" class="space-y-3">
+                            <!-- Ingredients will be populated by JavaScript -->
+                        </div>
+                        
+                        <div class="mt-6 pt-6 border-t border-gray-200">
+                            <h4 class="font-semibold text-gray-900 mb-3">Add to Shopping List</h4>
+                            <button onclick="addIngredientsToShoppingList()" class="w-full bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors font-medium">
+                                Add All Ingredients
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Instructions -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-2xl p-8 shadow-lg border">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="font-display text-2xl font-semibold">Instructions</h3>
+                            <div class="flex items-center space-x-4">
+                                <div class="timer-display bg-gray-100 px-4 py-2 rounded-lg">
+                                    <span id="timer-minutes">00</span>:<span id="timer-seconds">00</span>
+                                </div>
+                                <button onclick="resetTimer()" class="text-gray-500 hover:text-gray-700">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div id="instructions-list" class="space-y-4">
+                            <!-- Instructions will be populated by JavaScript -->
+                        </div>
+                        
+                        <div class="mt-8 pt-6 border-t border-gray-200">
+                            <div class="flex items-center justify-between">
+                                <div class="text-sm text-gray-600">
+                                    <span id="completed-steps">0</span> of <span id="total-steps">6</span> steps completed
+                                </div>
+                                <div class="w-32 bg-gray-200 rounded-full h-2">
+                                    <div id="progress-bar" class="bg-green-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Nutrition Information -->
+    <section class="py-12 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="font-display text-3xl md:text-4xl font-bold text-gray-900 mb-4">Nutrition Information</h2>
+                <p class="text-xl text-gray-600">Per serving nutritional breakdown</p>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                <!-- Nutrition Chart -->
+                <div class="bg-gray-50 rounded-2xl p-8">
+                    <div id="nutrition-chart" class="nutrition-chart"></div>
+                </div>
+                
+                <!-- Nutrition Details -->
+                <div class="space-y-6">
+                    <div class="bg-gray-50 rounded-xl p-6">
+                        <h3 class="font-semibold text-gray-900 mb-4">Macronutrients</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Calories</span>
+                                <span id="calories-per-serving" class="font-semibold">320</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Protein</span>
+                                <span id="protein-per-serving" class="font-semibold">12g</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Carbohydrates</span>
+                                <span id="carbs-per-serving" class="font-semibold">45g</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Fat</span>
+                                <span id="fat-per-serving" class="font-semibold">8g</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Fiber</span>
+                                <span id="fiber-per-serving" class="font-semibold">6g</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-green-50 rounded-xl p-6">
+                        <h3 class="font-semibold text-green-900 mb-4">Health Benefits</h3>
+                        <div class="space-y-2 text-green-800">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-green-600">✓</span>
+                                <span>High in protein and fiber</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-green-600">✓</span>
+                                <span>Rich in vitamins and minerals</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-green-600">✓</span>
+                                <span>Heart-healthy fats</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-green-600">✓</span>
+                                <span>Low in saturated fat</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Related Recipes -->
+    <section class="py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="font-display text-3xl md:text-4xl font-bold text-gray-900 mb-4">You Might Also Like</h2>
+                <p class="text-xl text-gray-600">Similar recipes you'll enjoy</p>
+            </div>
+            
+            <div id="related-recipes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Related recipes will be populated by JavaScript -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Floating Action Button -->
+    <div class="floating-action">
+        <button onclick="scrollToTop()" class="w-12 h-12 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-full shadow-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <div class="flex items-center justify-center space-x-2 mb-4">
+                    <div class="w-8 h-8 bg-gradient-to-br from-green-500 to-orange-500 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">RF</span>
+                    </div>
+                    <span class="font-display font-bold text-xl">RecipeFinder</span>
+                </div>
+                <p class="text-gray-400 mb-6">Discover, plan, and cook amazing meals every day</p>
+                <p class="text-sm text-gray-500">© 2024 RecipeFinder. All rights reserved. Made with ❤️ for food lovers everywhere.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+    <script>
+        // Recipe Detail Page JavaScript
+        let currentRecipe = null;
+        let currentServings = 4;
+        let originalServings = 4;
+        let completedSteps = new Set();
+        let timerInterval = null;
+        let timerSeconds = 0;
+        
+        class RecipeDetailPage {
+            constructor() {
+                this.init();
+            }
+            
+            init() {
+                this.loadRecipe();
+                this.initializeEventListeners();
+                this.initializeAnimations();
+                this.initializeNutritionChart();
+            }
+            
+            loadRecipe() {
+                const recipeId = parseInt(localStorage.getItem('selectedRecipe')) || 1;
+                currentRecipe = window.recipeFinder.recipes.find(r => r.id === recipeId) || window.recipeFinder.recipes[0];
+                
+                if (!currentRecipe) {
+                    window.location.href = 'index.html';
+                    return;
+                }
+                
+                this.populateRecipeData();
+                this.populateIngredients();
+                this.populateInstructions();
+                this.populateRelatedRecipes();
+                this.updateNutritionDisplay();
+            }
+            
+            populateRecipeData() {
+                document.getElementById('recipe-title').textContent = currentRecipe.title;
+                document.getElementById('recipe-cuisine').textContent = currentRecipe.cuisine;
+                document.getElementById('recipe-rating').textContent = this.generateStars(currentRecipe.rating);
+                document.getElementById('recipe-description').textContent = this.getRecipeDescription(currentRecipe);
+                document.getElementById('recipe-time').textContent = currentRecipe.cookTime;
+                document.getElementById('recipe-difficulty').textContent = currentRecipe.difficulty;
+                document.getElementById('recipe-calories').textContent = currentRecipe.calories;
+                document.getElementById('recipe-image').src = currentRecipe.image;
+                document.getElementById('recipe-image').alt = currentRecipe.title;
+                
+                // Update favorite button
+                const isFavorite = window.recipeFinder.favorites.includes(currentRecipe.id);
+                const favoriteBtn = document.getElementById('favorite-btn');
+                favoriteBtn.innerHTML = isFavorite ? '❤️ Remove from Favorites' : '🤍 Add to Favorites';
+            }
+            
+            populateIngredients() {
+                const ingredientsList = document.getElementById('ingredients-list');
+                originalServings = currentServings; // Store original servings for calculations
+                
+                ingredientsList.innerHTML = currentRecipe.ingredients.map((ingredient, index) => `
+                    <div class="ingredient-item flex items-center space-x-3 p-3 rounded-lg" onclick="toggleIngredient(${index})">
+                        <input type="checkbox" class="ingredient-checkbox w-5 h-5 text-green-500 rounded" data-index="${index}">
+                        <span class="ingredient-text flex-1">${this.formatIngredient(ingredient)}</span>
+                        <span class="ingredient-amount text-sm text-gray-500">${this.calculateAmount(ingredient)}</span>
+                    </div>
+                `).join('');
+            }
+            
+            populateInstructions() {
+                const instructionsList = document.getElementById('instructions-list');
+                const totalSteps = currentRecipe.instructions.length;
+                
+                document.getElementById('total-steps').textContent = totalSteps;
+                
+                instructionsList.innerHTML = currentRecipe.instructions.map((instruction, index) => `
+                    <div class="step-item p-4 rounded-lg border border-gray-200" onclick="toggleStep(${index})">
+                        <div class="flex items-start space-x-4">
+                            <div class="step-number w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center font-semibold text-sm">
+                                ${index + 1}
+                            </div>
+                            <div class="flex-1">
+                                <p class="step-text text-gray-700">${instruction}</p>
+                                <div class="step-actions mt-3 flex items-center space-x-2">
+                                    <button onclick="startTimerForStep(${index})" class="text-sm bg-orange-100 text-orange-700 px-3 py-1 rounded-lg hover:bg-orange-200 transition-colors">
+                                        ⏱️ Start Timer
+                                    </button>
+                                    <button onclick="markStepComplete(${index})" class="text-sm bg-green-100 text-green-700 px-3 py-1 rounded-lg hover:bg-green-200 transition-colors">
+                                        ✓ Mark Complete
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            populateRelatedRecipes() {
+                const relatedContainer = document.getElementById('related-recipes');
+                const relatedRecipes = window.recipeFinder.recipes
+                    .filter(r => r.id !== currentRecipe.id && r.cuisine === currentRecipe.cuisine)
+                    .slice(0, 4);
+                
+                if (relatedRecipes.length === 0) {
+                    // Fallback to random recipes
+                    const otherRecipes = window.recipeFinder.recipes.filter(r => r.id !== currentRecipe.id);
+                    relatedRecipes.push(...otherRecipes.slice(0, 4 - relatedRecipes.length));
+                }
+                
+                relatedContainer.innerHTML = relatedRecipes.map(recipe => `
+                    <div class="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow cursor-pointer" onclick="viewRecipe(${recipe.id})">
+                        <img src="${recipe.image}" alt="${recipe.title}" class="w-full h-32 object-cover">
+                        <div class="p-4">
+                            <h4 class="font-semibold text-gray-900 mb-2 line-clamp-2">${recipe.title}</h4>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-500">${recipe.cookTime} min</span>
+                                <span class="text-yellow-400 text-sm">${this.generateStars(recipe.rating)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            initializeEventListeners() {
+                // Timer controls
+                document.addEventListener('keydown', (e) => {
+                    if (e.code === 'Space' && e.ctrlKey) {
+                        e.preventDefault();
+                        this.toggleTimer();
+                    }
+                });
+            }
+            
+            initializeAnimations() {
+                anime({
+                    targets: '.fade-in-up',
+                    opacity: [0, 1],
+                    translateY: [30, 0],
+                    duration: 800,
+                    delay: anime.stagger(200),
+                    easing: 'easeOutQuart'
+                });
+            }
+            
+            initializeNutritionChart() {
+                const chartDom = document.getElementById('nutrition-chart');
+                const myChart = echarts.init(chartDom);
+                
+                const nutrition = currentRecipe.nutrition;
+                const option = {
+                    tooltip: {
+                        trigger: 'item',
+                        formatter: '{a} <br/>{b}: {c}g ({d}%)'
+                    },
+                    legend: {
+                        orient: 'vertical',
+                        left: 'left',
+                        data: ['Protein', 'Carbs', 'Fat', 'Fiber']
+                    },
+                    series: [
+                        {
+                            name: 'Nutrition',
+                            type: 'pie',
+                            radius: ['40%', '70%'],
+                            center: ['60%', '50%'],
+                            avoidLabelOverlap: false,
+                            itemStyle: {
+                                borderRadius: 10,
+                                borderColor: '#fff',
+                                borderWidth: 2
+                            },
+                            label: {
+                                show: false,
+                                position: 'center'
+                            },
+                            emphasis: {
+                                label: {
+                                    show: true,
+                                    fontSize: '18',
+                                    fontWeight: 'bold'
+                                }
+                            },
+                            labelLine: {
+                                show: false
+                            },
+                            data: [
+                                { value: nutrition.protein, name: 'Protein', itemStyle: { color: '#87A96B' } },
+                                { value: nutrition.carbs, name: 'Carbs', itemStyle: { color: '#D2691E' } },
+                                { value: nutrition.fat, name: 'Fat', itemStyle: { color: '#F4E4BC' } },
+                                { value: nutrition.fiber, name: 'Fiber', itemStyle: { color: '#355E3B' } }
+                            ]
+                        }
+                    ]
+                };
+                
+                myChart.setOption(option);
+                
+                // Make chart responsive
+                window.addEventListener('resize', () => {
+                    myChart.resize();
+                });
+            }
+            
+            updateNutritionDisplay() {
+                const multiplier = currentServings / originalServings;
+                const nutrition = currentRecipe.nutrition;
+                
+                document.getElementById('calories-per-serving').textContent = Math.round(currentRecipe.calories * multiplier);
+                document.getElementById('protein-per-serving').textContent = Math.round(nutrition.protein * multiplier) + 'g';
+                document.getElementById('carbs-per-serving').textContent = Math.round(nutrition.carbs * multiplier) + 'g';
+                document.getElementById('fat-per-serving').textContent = Math.round(nutrition.fat * multiplier) + 'g';
+                document.getElementById('fiber-per-serving').textContent = Math.round(nutrition.fiber * multiplier) + 'g';
+            }
+            
+            formatIngredient(ingredient) {
+                // Simple formatting - in a real app, you'd have more sophisticated parsing
+                return ingredient.charAt(0).toUpperCase() + ingredient.slice(1);
+            }
+            
+            calculateAmount(ingredient) {
+                // Simple amount calculation - in a real app, you'd parse quantities
+                const multiplier = currentServings / originalServings;
+                return `${Math.round(multiplier * 100) / 100}x`;
+            }
+            
+            generateStars(rating) {
+                const fullStars = Math.floor(rating);
+                const hasHalfStar = rating % 1 >= 0.5;
+                let stars = '★'.repeat(fullStars);
+                if (hasHalfStar) stars += '☆';
+                stars += '☆'.repeat(5 - Math.ceil(rating));
+                return stars;
+            }
+            
+            getRecipeDescription(recipe) {
+                const descriptions = {
+                    1: "Fresh vegetables, quinoa, and feta cheese tossed in a lemon vinaigrette",
+                    2: "Colorful vegetables wok-tossed with ginger, garlic, and soy sauce",
+                    3: "Homemade dough with fresh mozzarella, basil, and tomato sauce",
+                    4: "Rich pork broth with noodles, soft-boiled egg, and green onions",
+                    5: "Juicy ribeye with herb butter and roasted vegetables",
+                    6: "Spicy green curry with coconut milk, chicken, and fresh vegetables",
+                    7: "Fresh fish and vegetables with wasabi and soy sauce",
+                    8: "Seasoned beef in corn tortillas with onion, cilantro, and lime",
+                    9: "Warm chocolate cake with a molten center and powdered sugar",
+                    10: "Crispy battered fish with golden chips and malt vinegar"
+                };
+                return descriptions[recipe.id] || "Delicious recipe with fresh ingredients and amazing flavors";
+            }
+            
+            toggleTimer() {
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                } else {
+                    timerInterval = setInterval(() => {
+                        timerSeconds++;
+                        const minutes = Math.floor(timerSeconds / 60);
+                        const seconds = timerSeconds % 60;
+                        document.getElementById('timer-minutes').textContent = minutes.toString().padStart(2, '0');
+                        document.getElementById('timer-seconds').textContent = seconds.toString().padStart(2, '0');
+                    }, 1000);
+                }
+            }
+            
+            resetTimer() {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                timerSeconds = 0;
+                document.getElementById('timer-minutes').textContent = '00';
+                document.getElementById('timer-seconds').textContent = '00';
+            }
+        }
+        
+        // Global functions
+        function adjustServings(change) {
+            const newServings = Math.max(1, currentServings + change);
+            if (newServings !== currentServings) {
+                currentServings = newServings;
+                document.getElementById('serving-count').textContent = currentServings;
+                
+                // Update ingredients list
+                const ingredientAmounts = document.querySelectorAll('.ingredient-amount');
+                const multiplier = currentServings / originalServings;
+                ingredientAmounts.forEach(amount => {
+                    amount.textContent = `${Math.round(multiplier * 100) / 100}x`;
+                });
+                
+                // Update nutrition display
+                recipeDetailPage.updateNutritionDisplay();
+            }
+        }
+        
+        function toggleIngredient(index) {
+            const ingredientItem = document.querySelectorAll('.ingredient-item')[index];
+            const checkbox = ingredientItem.querySelector('.ingredient-checkbox');
+            
+            checkbox.checked = !checkbox.checked;
+            ingredientItem.classList.toggle('checked', checkbox.checked);
+            
+            // Animate the change
+            anime({
+                targets: ingredientItem,
+                scale: [1, 1.02, 1],
+                duration: 200,
+                easing: 'easeOutQuart'
+            });
+        }
+        
+        function toggleStep(index) {
+            const stepItem = document.querySelectorAll('.step-item')[index];
+            
+            if (completedSteps.has(index)) {
+                completedSteps.delete(index);
+                stepItem.classList.remove('completed');
+                stepItem.classList.add('active');
+            } else {
+                completedSteps.add(index);
+                stepItem.classList.add('completed');
+                stepItem.classList.remove('active');
+            }
+            
+            // Update progress
+            const completed = completedSteps.size;
+            const total = currentRecipe.instructions.length;
+            const progress = (completed / total) * 100;
+            
+            document.getElementById('completed-steps').textContent = completed;
+            document.getElementById('progress-bar').style.width = progress + '%';
+            
+            // Animate the change
+            anime({
+                targets: stepItem,
+                scale: [1, 1.02, 1],
+                duration: 300,
+                easing: 'easeOutQuart'
+            });
+        }
+        
+        function startTimerForStep(index) {
+            // Start a 5-minute timer for cooking steps
+            timerSeconds = 0;
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+            
+            timerInterval = setInterval(() => {
+                timerSeconds++;
+                const minutes = Math.floor(timerSeconds / 60);
+                const seconds = timerSeconds % 60;
+                document.getElementById('timer-minutes').textContent = minutes.toString().padStart(2, '0');
+                document.getElementById('timer-seconds').textContent = seconds.toString().padStart(2, '0');
+            }, 1000);
+            
+            window.recipeFinder.showNotification('Timer started for cooking step!', 'success');
+        }
+        
+        function markStepComplete(index) {
+            toggleStep(index);
+            window.recipeFinder.showNotification('Step completed!', 'success');
+        }
+        
+        function resetTimer() {
+            recipeDetailPage.resetTimer();
+        }
+        
+        function addIngredientsToShoppingList() {
+            const ingredients = currentRecipe.ingredients.map(ingredient => ({
+                ingredient: ingredient,
+                count: 1,
+                purchased: false
+            }));
+            
+            // Add to shopping list
+            const existingList = JSON.parse(localStorage.getItem('shoppingList') || '[]');
+            const updatedList = [...existingList, ...ingredients];
+            localStorage.setItem('shoppingList', JSON.stringify(updatedList));
+            
+            window.recipeFinder.showNotification('Ingredients added to shopping list!', 'success');
+        }
+        
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        function viewRecipe(recipeId) {
+            localStorage.setItem('selectedRecipe', recipeId);
+            window.location.reload();
+        }
+        
+        function addToMealPlan(recipeId) {
+            window.recipeFinder.showNotification('Feature coming soon! Visit the Meal Planner page to add recipes.', 'info');
+        }
+        
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            window.recipeDetailPage = new RecipeDetailPage();
+        });
+    </script>
+</body>
+</html>

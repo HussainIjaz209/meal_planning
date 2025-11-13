@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping List - RecipeFinder</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&family=Dancing+Script:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Animation Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    
+    <!-- Custom Styles -->
+    <style>
+        :root {
+            --sage-green: #87A96B;
+            --warm-cream: #F7F5F3;
+            --charcoal: #2C3E50;
+            --terracotta: #D2691E;
+            --soft-gold: #F4E4BC;
+            --deep-forest: #355E3B;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--warm-cream);
+            color: var(--charcoal);
+        }
+        
+        .font-display {
+            font-family: 'Playfair Display', serif;
+        }
+        
+        .font-script {
+            font-family: 'Dancing Script', cursive;
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--terracotta);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        .shopping-item {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .shopping-item:hover {
+            background-color: rgba(135, 169, 107, 0.1);
+            transform: translateX(4px);
+        }
+        
+        .shopping-item.purchased {
+            background-color: rgba(135, 169, 107, 0.2);
+            text-decoration: line-through;
+            opacity: 0.7;
+        }
+        
+        .category-section {
+            transition: all 0.3s ease;
+        }
+        
+        .category-section:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .fade-in-up {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        
+        .stagger-item {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        
+        .floating-action {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 50;
+            transition: all 0.3s ease;
+        }
+        
+        .floating-action:hover {
+            transform: scale(1.1);
+        }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.35s;
+            transform-origin: 50% 50%;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 100;
+            backdrop-filter: blur(5px);
+        }
+        
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 1rem;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .store-layout {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        
+        .store-section {
+            background: white;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            border: 2px dashed #d1d5db;
+            min-height: 100px;
+        }
+        
+        .store-section.has-items {
+            border-color: var(--sage-green);
+            border-style: solid;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-green-500 to-orange-500 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">RF</span>
+                    </div>
+                    <span class="font-display font-bold text-xl text-gray-800">RecipeFinder</span>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="index.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Home</a>
+                    <a href="search-results.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Recipes</a>
+                    <a href="meal-planner.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Meal Planner</a>
+                    <a href="shopping-list.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Shopping List</a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button class="p-2 text-gray-600 hover:text-gray-900 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                        </svg>
+                    </button>
+                    <button class="bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-2 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 transform hover:scale-105">
+                        Sign In
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <section class="pt-24 pb-8 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-8 fade-in-up">
+                <h1 class="font-display text-4xl md:text-5xl font-bold text-gray-900 mb-4">Smart Shopping List</h1>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">Organize your grocery shopping with an intelligent list generated from your meal plan.</p>
+            </div>
+            
+            <!-- Shopping List Stats -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8 fade-in-up">
+                <div class="text-center">
+                    <div class="relative inline-flex items-center justify-center w-16 h-16 mb-2">
+                        <svg class="progress-ring w-16 h-16" viewBox="0 0 120 120">
+                            <circle class="progress-ring-circle stroke-gray-200" stroke-width="8" fill="transparent" r="52" cx="60" cy="60"/>
+                            <circle id="progress-circle" class="progress-ring-circle stroke-green-500" stroke-width="8" fill="transparent" r="52" cx="60" cy="60" stroke-dasharray="326.73" stroke-dashoffset="326.73"/>
+                        </svg>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <span id="progress-percentage" class="text-lg font-bold text-gray-900">0%</span>
+                        </div>
+                    </div>
+                    <div class="text-sm text-gray-500">Progress</div>
+                </div>
+                
+                <div class="text-center">
+                    <div id="total-items" class="text-2xl font-bold text-gray-900 mb-1">0</div>
+                    <div class="text-sm text-gray-500">Total Items</div>
+                </div>
+                
+                <div class="text-center">
+                    <div id="estimated-cost" class="text-2xl font-bold text-gray-900 mb-1">$0</div>
+                    <div class="text-sm text-gray-500">Est. Cost</div>
+                </div>
+                
+                <div class="text-center">
+                    <div id="estimated-time" class="text-2xl font-bold text-gray-900 mb-1">0 min</div>
+                    <div class="text-sm text-gray-500">Shop Time</div>
+                </div>
+            </div>
+            
+            <!-- Actions -->
+            <div class="flex flex-wrap justify-center gap-4 fade-in-up">
+                <button onclick="addItem()" class="bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-3 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 font-semibold">
+                    ➕ Add Item
+                </button>
+                <button onclick="clearPurchased()" class="bg-blue-500 text-white px-6 py-3 rounded-lg hover:bg-blue-600 transition-colors font-semibold">
+                    ✨ Clear Purchased
+                </button>
+                <button onclick="clearAll()" class="bg-red-500 text-white px-6 py-3 rounded-lg hover:bg-red-600 transition-colors font-semibold">
+                    🗑️ Clear All
+                </button>
+                <button onclick="exportList()" class="bg-gray-600 text-white px-6 py-3 rounded-lg hover:bg-gray-700 transition-colors font-semibold">
+                    📤 Export List
+                </button>
+                <button onclick="toggleStoreLayout()" class="bg-orange-500 text-white px-6 py-3 rounded-lg hover:bg-orange-600 transition-colors font-semibold">
+                    🏪 Store Layout
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Shopping List Content -->
+    <section class="pb-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Shopping List -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-2xl p-6 shadow-lg border">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="font-display text-xl font-semibold">Shopping List</h3>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-sm text-gray-500">Sort by:</span>
+                                <select id="sort-select" class="text-sm border border-gray-300 rounded-lg px-2 py-1 focus:ring-2 focus:ring-green-500">
+                                    <option value="category">Category</option>
+                                    <option value="alphabetical">Alphabetical</option>
+                                    <option value="purchased">Purchased First</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div id="shopping-categories" class="space-y-6">
+                            <!-- Categories will be populated by JavaScript -->
+                        </div>
+                        
+                        <!-- Empty State -->
+                        <div id="empty-state" class="text-center py-12 hidden">
+                            <div class="text-6xl mb-4">🛒</div>
+                            <h3 class="text-xl font-semibold text-gray-900 mb-2">Your shopping list is empty</h3>
+                            <p class="text-gray-600 mb-6">Add items from your meal plan or create a custom list</p>
+                            <button onclick="generateFromMealPlan()" class="bg-green-500 text-white px-6 py-3 rounded-lg hover:bg-green-600 transition-colors font-semibold">
+                                Generate from Meal Plan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Sidebar -->
+                <div class="lg:col-span-1 space-y-6">
+                    <!-- Quick Add -->
+                    <div class="bg-white rounded-2xl p-6 shadow-lg border">
+                        <h3 class="font-display text-xl font-semibold mb-4">Quick Add</h3>
+                        <div class="space-y-3">
+                            <input type="text" id="quick-add-input" placeholder="Add ingredient..." 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                   onkeypress="handleQuickAddKeypress(event)">
+                            <button onclick="quickAddItem()" class="w-full bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors font-medium">
+                                Add Item
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Shopping Tips -->
+                    <div class="bg-green-50 rounded-2xl p-6 border border-green-200">
+                        <h3 class="font-display text-lg font-semibold text-green-900 mb-4">💡 Shopping Tips</h3>
+                        <div class="space-y-3 text-sm text-green-800">
+                            <div class="flex items-start space-x-2">
+                                <span class="text-green-600 mt-0.5">•</span>
+                                <span>Shop the perimeter first for fresh items</span>
+                            </div>
+                            <div class="flex items-start space-x-2">
+                                <span class="text-green-600 mt-0.5">•</span>
+                                <span>Check your pantry before shopping</span>
+                            </div>
+                            <div class="flex items-start space-x-2">
+                                <span class="text-green-600 mt-0.5">•</span>
+                                <span>Buy seasonal produce for better prices</span>
+                            </div>
+                            <div class="flex items-start space-x-2">
+                                <span class="text-green-600 mt-0.5">•</span>
+                                <span>Use store apps for digital coupons</span>
+                            </div>
+                            <div class="flex items-start space-x-2">
+                                <span class="text-green-600 mt-0.5">•</span>
+                                <span>Shop with a full stomach to avoid impulse buys</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Budget Tracker -->
+                    <div class="bg-blue-50 rounded-2xl p-6 border border-blue-200">
+                        <h3 class="font-display text-lg font-semibold text-blue-900 mb-4">💰 Budget Tracker</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-blue-700">Budget:</span>
+                                <input type="number" id="budget-input" value="100" min="0" step="5" 
+                                       class="w-20 px-2 py-1 text-sm border border-blue-300 rounded focus:ring-2 focus:ring-blue-500"
+                                       onchange="updateBudget()">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-blue-700">Spent:</span>
+                                <span id="budget-spent" class="text-sm font-semibold text-blue-900">$0</span>
+                            </div>
+                            <div class="w-full bg-blue-200 rounded-full h-2">
+                                <div id="budget-bar" class="bg-blue-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <div class="text-xs text-blue-600 text-center">
+                                <span id="budget-remaining">$100 remaining</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Store Layout Modal -->
+    <div id="store-layout-modal" class="modal">
+        <div class="modal-content p-6 max-w-4xl w-full">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="font-display text-xl font-semibold">Store Layout Shopping</h3>
+                <button onclick="closeStoreLayout()" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="store-layout" id="store-layout-grid">
+                <!-- Store sections will be populated by JavaScript -->
+            </div>
+            
+            <div class="mt-6 text-center">
+                <p class="text-sm text-gray-600 mb-4">Items organized by store section for efficient shopping</p>
+                <button onclick="closeStoreLayout()" class="bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600 transition-colors font-medium">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Action Button -->
+    <div class="floating-action">
+        <button onclick="scrollToTop()" class="w-12 h-12 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-full shadow-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <div class="flex items-center justify-center space-x-2 mb-4">
+                    <div class="w-8 h-8 bg-gradient-to-br from-green-500 to-orange-500 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">RF</span>
+                    </div>
+                    <span class="font-display font-bold text-xl">RecipeFinder</span>
+                </div>
+                <p class="text-gray-400 mb-6">Discover, plan, and cook amazing meals every day</p>
+                <p class="text-sm text-gray-500">© 2024 RecipeFinder. All rights reserved. Made with ❤️ for food lovers everywhere.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+    <script>
+        // Shopping List Page JavaScript
+        class ShoppingListPage {
+            constructor() {
+                this.shoppingList = JSON.parse(localStorage.getItem('shoppingList') || '[]');
+                this.budget = parseFloat(localStorage.getItem('budget') || '100');
+                this.organizedByStore = false;
+                
+                this.init();
+            }
+            
+            init() {
+                this.populateShoppingList();
+                this.updateStats();
+                this.initializeEventListeners();
+                this.initializeAnimations();
+                this.updateBudgetDisplay();
+            }
+            
+            populateShoppingList() {
+                if (this.shoppingList.length === 0) {
+                    this.showEmptyState();
+                    return;
+                }
+                
+                this.hideEmptyState();
+                this.organizeByCategories();
+            }
+            
+            organizeByCategories() {
+                const categories = this.categorizeItems();
+                const container = document.getElementById('shopping-categories');
+                
+                container.innerHTML = Object.keys(categories).map(category => `
+                    <div class="category-section bg-gray-50 rounded-xl p-4 stagger-item">
+                        <h4 class="font-semibold text-gray-900 mb-3 flex items-center">
+                            ${this.getCategoryIcon(category)} ${category}
+                        </h4>
+                        <div class="space-y-2">
+                            ${categories[category].map(item => this.createItemHTML(item)).join('')}
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            categorizeItems() {
+                const categories = {
+                    'Produce': [],
+                    'Dairy & Eggs': [],
+                    'Meat & Seafood': [],
+                    'Pantry': [],
+                    'Frozen': [],
+                    'Bakery': [],
+                    'Other': []
+                };
+                
+                this.shoppingList.forEach(item => {
+                    const category = this.determineCategory(item.ingredient);
+                    categories[category].push(item);
+                });
+                
+                // Remove empty categories
+                Object.keys(categories).forEach(category => {
+                    if (categories[category].length === 0) {
+                        delete categories[category];
+                    }
+                });
+                
+                return categories;
+            }
+            
+            determineCategory(ingredient) {
+                const produce = ['tomatoes', 'cucumber', 'onion', 'garlic', 'herbs', 'basil', 'cilantro', 'green onions', 'bell peppers', 'carrots', 'snap peas', 'broccoli', 'avocado', 'lime', 'lemon', 'vegetables'];
+                const dairy = ['cheese', 'feta', 'mozzarella', 'butter', 'eggs', 'milk', 'yogurt'];
+                const meat = ['chicken', 'beef', 'pork', 'fish', 'ribeye', 'chashu pork'];
+                const pantry = ['quinoa', 'rice', 'flour', 'sugar', 'salt', 'pepper', 'olive oil', 'soy sauce', 'vinegar', 'noodles', 'pasta', 'bread', 'tortillas'];
+                const frozen = [];
+                const bakery = ['dough', 'bread'];
+                
+                const lowerIngredient = ingredient.toLowerCase();
+                
+                if (produce.some(item => lowerIngredient.includes(item))) return 'Produce';
+                if (dairy.some(item => lowerIngredient.includes(item))) return 'Dairy & Eggs';
+                if (meat.some(item => lowerIngredient.includes(item))) return 'Meat & Seafood';
+                if (pantry.some(item => lowerIngredient.includes(item))) return 'Pantry';
+                if (frozen.some(item => lowerIngredient.includes(item))) return 'Frozen';
+                if (bakery.some(item => lowerIngredient.includes(item))) return 'Bakery';
+                
+                return 'Other';
+            }
+            
+            getCategoryIcon(category) {
+                const icons = {
+                    'Produce': '🥬',
+                    'Dairy & Eggs': '🥛',
+                    'Meat & Seafood': '🥩',
+                    'Pantry': '🥫',
+                    'Frozen': '🧊',
+                    'Bakery': '🍞',
+                    'Other': '📦'
+                };
+                return icons[category] || '📦';
+            }
+            
+            createItemHTML(item) {
+                const isPurchased = item.purchased ? 'purchased' : '';
+                const checkbox = item.purchased ? 'checked' : '';
+                
+                return `
+                    <div class="shopping-item ${isPurchased} flex items-center space-x-3 p-2 rounded-lg" onclick="toggleItem('${item.ingredient}')">
+                        <input type="checkbox" ${checkbox} class="w-5 h-5 text-green-500 rounded" onclick="event.stopPropagation()">
+                        <div class="flex-1">
+                            <span class="font-medium">${this.capitalizeFirst(item.ingredient)}</span>
+                            ${item.count > 1 ? `<span class="text-sm text-gray-500 ml-1">(${item.count})</span>` : ''}
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-sm text-gray-500">$${this.estimatePrice(item.ingredient).toFixed(2)}</span>
+                            <button onclick="removeItem('${item.ingredient}')" class="text-red-500 hover:text-red-700">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            capitalizeFirst(str) {
+                return str.charAt(0).toUpperCase() + str.slice(1);
+            }
+            
+            estimatePrice(ingredient) {
+                // Simple price estimation based on ingredient type
+                const prices = {
+                    'quinoa': 4.99,
+                    'cucumber': 1.49,
+                    'tomatoes': 2.99,
+                    'feta cheese': 5.99,
+                    'olive oil': 6.99,
+                    'lemon': 0.99,
+                    'herbs': 2.49,
+                    'broccoli': 2.99,
+                    'bell peppers': 3.99,
+                    'carrots': 1.99,
+                    'snap peas': 3.49,
+                    'soy sauce': 3.99,
+                    'ginger': 1.99,
+                    'garlic': 0.99,
+                    'sesame oil': 4.99,
+                    'pizza dough': 2.99,
+                    'tomato sauce': 2.49,
+                    'fresh mozzarella': 4.99,
+                    'basil': 2.99,
+                    'ramen noodles': 3.99,
+                    'pork broth': 2.99,
+                    'chashu pork': 8.99,
+                    'soft-boiled egg': 1.99,
+                    'green onions': 1.49,
+                    'nori': 2.99,
+                    'bamboo shoots': 1.99,
+                    'ribeye steak': 12.99,
+                    'butter': 3.99,
+                    'green curry paste': 2.99,
+                    'coconut milk': 1.99,
+                    'chicken': 6.99,
+                    'eggplant': 2.99,
+                    'fish sauce': 2.49,
+                    'sushi rice': 4.99,
+                    'nori': 2.99,
+                    'fresh fish': 9.99,
+                    'corn tortillas': 2.49,
+                    'ground beef': 5.99,
+                    'dark chocolate': 3.99,
+                    'eggs': 2.99,
+                    'sugar': 1.99,
+                    'flour': 2.49,
+                    'vanilla': 3.99,
+                    'white fish': 7.99,
+                    'potatoes': 2.49,
+                    'beer': 8.99,
+                    'malt vinegar': 1.99
+                };
+                
+                return prices[ingredient.toLowerCase()] || 2.99;
+            }
+            
+            updateStats() {
+                const totalItems = this.shoppingList.length;
+                const purchasedItems = this.shoppingList.filter(item => item.purchased).length;
+                const progress = totalItems > 0 ? (purchasedItems / totalItems) * 100 : 0;
+                const estimatedCost = this.shoppingList.reduce((total, item) => {
+                    return total + (this.estimatePrice(item.ingredient) * item.count);
+                }, 0);
+                const estimatedTime = Math.ceil(totalItems * 2); // 2 minutes per item
+                
+                // Update progress circle
+                const circle = document.getElementById('progress-circle');
+                const circumference = 2 * Math.PI * 52;
+                const offset = circumference - (progress / 100) * circumference;
+                circle.style.strokeDashoffset = offset;
+                
+                // Update stats display
+                document.getElementById('progress-percentage').textContent = Math.round(progress) + '%';
+                document.getElementById('total-items').textContent = totalItems;
+                document.getElementById('estimated-cost').textContent = '$' + estimatedCost.toFixed(2);
+                document.getElementById('estimated-time').textContent = estimatedTime + ' min';
+                
+                // Update budget
+                document.getElementById('budget-spent').textContent = '$' + estimatedCost.toFixed(2);
+                const budgetPercentage = (estimatedCost / this.budget) * 100;
+                document.getElementById('budget-bar').style.width = Math.min(budgetPercentage, 100) + '%';
+                
+                const remaining = this.budget - estimatedCost;
+                document.getElementById('budget-remaining').textContent = 
+                    remaining >= 0 ? `$${remaining.toFixed(2)} remaining` : `$${Math.abs(remaining).toFixed(2)} over budget`;
+            }
+            
+            updateBudgetDisplay() {
+                document.getElementById('budget-input').value = this.budget;
+                this.updateStats();
+            }
+            
+            showEmptyState() {
+                document.getElementById('empty-state').classList.remove('hidden');
+                document.getElementById('shopping-categories').innerHTML = '';
+            }
+            
+            hideEmptyState() {
+                document.getElementById('empty-state').classList.add('hidden');
+            }
+            
+            initializeEventListeners() {
+                // Sort functionality
+                document.getElementById('sort-select').addEventListener('change', (e) => {
+                    this.sortItems(e.target.value);
+                });
+            }
+            
+            initializeAnimations() {
+                anime({
+                    targets: '.fade-in-up',
+                    opacity: [0, 1],
+                    translateY: [30, 0],
+                    duration: 800,
+                    delay: anime.stagger(200),
+                    easing: 'easeOutQuart'
+                });
+                
+                anime({
+                    targets: '.stagger-item',
+                    opacity: [0, 1],
+                    translateY: [20, 0],
+                    duration: 600,
+                    delay: anime.stagger(100),
+                    easing: 'easeOutQuart'
+                });
+            }
+            
+            sortItems(sortBy) {
+                switch (sortBy) {
+                    case 'alphabetical':
+                        this.shoppingList.sort((a, b) => a.ingredient.localeCompare(b.ingredient));
+                        break;
+                    case 'purchased':
+                        this.shoppingList.sort((a, b) => {
+                            if (a.purchased === b.purchased) return 0;
+                            return a.purchased ? -1 : 1;
+                        });
+                        break;
+                    default:
+                        // Keep current order for category sort
+                        break;
+                }
+                
+                this.populateShoppingList();
+            }
+            
+            generateStoreLayout() {
+                const categories = this.categorizeItems();
+                const grid = document.getElementById('store-layout-grid');
+                
+                grid.innerHTML = Object.keys(categories).map(category => `
+                    <div class="store-section ${categories[category].length > 0 ? 'has-items' : ''}">
+                        <h4 class="font-semibold text-gray-900 mb-2 flex items-center">
+                            ${this.getCategoryIcon(category)} ${category}
+                        </h4>
+                        <div class="space-y-1 text-sm">
+                            ${categories[category].map(item => `
+                                <div class="flex items-center space-x-2 ${item.purchased ? 'opacity-50 line-through' : ''}">
+                                    <input type="checkbox" ${item.purchased ? 'checked' : ''} class="w-4 h-4" disabled>
+                                    <span>${this.capitalizeFirst(item.ingredient)}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('');
+                
+                document.getElementById('store-layout-modal').classList.add('show');
+            }
+        }
+        
+        // Global functions
+        function toggleItem(ingredient) {
+            const item = shoppingListPage.shoppingList.find(item => item.ingredient === ingredient);
+            if (item) {
+                item.purchased = !item.purchased;
+                shoppingListPage.populateShoppingList();
+                shoppingListPage.updateStats();
+                localStorage.setItem('shoppingList', JSON.stringify(shoppingListPage.shoppingList));
+                
+                const action = item.purchased ? 'marked as purchased' : 'unmarked';
+                window.recipeFinder.showNotification(`${ingredient} ${action}!`, 'success');
+            }
+        }
+        
+        function removeItem(ingredient) {
+            if (confirm(`Remove ${ingredient} from shopping list?`)) {
+                shoppingListPage.shoppingList = shoppingListPage.shoppingList.filter(item => item.ingredient !== ingredient);
+                shoppingListPage.populateShoppingList();
+                shoppingListPage.updateStats();
+                localStorage.setItem('shoppingList', JSON.stringify(shoppingListPage.shoppingList));
+                
+                window.recipeFinder.showNotification(`${ingredient} removed from list`, 'info');
+            }
+        }
+        
+        function addItem() {
+            const ingredient = prompt('Enter ingredient name:');
+            if (ingredient && ingredient.trim()) {
+                const newItem = {
+                    ingredient: ingredient.trim(),
+                    count: 1,
+                    purchased: false
+                };
+                
+                shoppingListPage.shoppingList.push(newItem);
+                shoppingListPage.populateShoppingList();
+                shoppingListPage.updateStats();
+                localStorage.setItem('shoppingList', JSON.stringify(shoppingListPage.shoppingList));
+                
+                window.recipeFinder.showNotification(`${ingredient} added to shopping list!`, 'success');
+            }
+        }
+        
+        function quickAddItem() {
+            const input = document.getElementById('quick-add-input');
+            const ingredient = input.value.trim();
+            
+            if (ingredient) {
+                const newItem = {
+                    ingredient: ingredient,
+                    count: 1,
+                    purchased: false
+                };
+                
+                shoppingListPage.shoppingList.push(newItem);
+                shoppingListPage.populateShoppingList();
+                shoppingListPage.updateStats();
+                localStorage.setItem('shoppingList', JSON.stringify(shoppingListPage.shoppingList));
+                
+                input.value = '';
+                window.recipeFinder.showNotification(`${ingredient} added to shopping list!`, 'success');
+            }
+        }
+        
+        function handleQuickAddKeypress(event) {
+            if (event.key === 'Enter') {
+                quickAddItem();
+            }
+        }
+        
+        function clearPurchased() {
+            if (confirm('Remove all purchased items from the list?')) {
+                shoppingListPage.shoppingList = shoppingListPage.shoppingList.filter(item => !item.purchased);
+                shoppingListPage.populateShoppingList();
+                shoppingListPage.updateStats();
+                localStorage.setItem('shoppingList', JSON.stringify(shoppingListPage.shoppingList));
+                
+                window.recipeFinder.showNotification('Purchased items cleared!', 'info');
+            }
+        }
+        
+        function clearAll() {
+            if (confirm('Remove all items from the shopping list?')) {
+                shoppingListPage.shoppingList = [];
+                shoppingListPage.showEmptyState();
+                shoppingListPage.updateStats();
+                localStorage.setItem('shoppingList', JSON.stringify(shoppingListPage.shoppingList));
+                
+                window.recipeFinder.showNotification('Shopping list cleared!', 'info');
+            }
+        }
+        
+        function exportList() {
+            const listText = shoppingListPage.shoppingList
+                .map(item => `${item.purchased ? '✓' : '○'} ${shoppingListPage.capitalizeFirst(item.ingredient)} ${item.count > 1 ? `(${item.count})` : ''}`)
+                .join('\n');
+            
+            const blob = new Blob([`Shopping List\n\n${listText}`], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'shopping-list.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            window.recipeFinder.showNotification('Shopping list exported!', 'success');
+        }
+        
+        function updateBudget() {
+            const newBudget = parseFloat(document.getElementById('budget-input').value);
+            if (newBudget >= 0) {
+                shoppingListPage.budget = newBudget;
+                localStorage.setItem('budget', newBudget.toString());
+                shoppingListPage.updateBudgetDisplay();
+                window.recipeFinder.showNotification('Budget updated!', 'success');
+            }
+        }
+        
+        function toggleStoreLayout() {
+            shoppingListPage.generateStoreLayout();
+        }
+        
+        function closeStoreLayout() {
+            document.getElementById('store-layout-modal').classList.remove('show');
+        }
+        
+        function generateFromMealPlan() {
+            // Check if there's a meal plan to generate from
+            const mealPlan = JSON.parse(localStorage.getItem('mealPlan') || '{}');
+            
+            if (Object.keys(mealPlan).length === 0) {
+                window.recipeFinder.showNotification('No meal plan found. Create a meal plan first!', 'warning');
+                return;
+            }
+            
+            // Generate shopping list from meal plan
+            const ingredients = new Map();
+            
+            Object.keys(mealPlan).forEach(day => {
+                Object.keys(mealPlan[day]).forEach(meal => {
+                    const recipeId = mealPlan[day][meal];
+                    const recipe = window.recipeFinder.recipes.find(r => r.id === recipeId);
+                    
+                    if (recipe) {
+                        recipe.ingredients.forEach(ingredient => {
+                            const count = ingredients.get(ingredient) || 0;
+                            ingredients.set(ingredient, count + 1);
+                        });
+                    }
+                });
+            });
+            
+            shoppingListPage.shoppingList = Array.from(ingredients.entries()).map(([ingredient, count]) => ({
+                ingredient,
+                count,
+                purchased: false
+            }));
+            
+            shoppingListPage.populateShoppingList();
+            shoppingListPage.updateStats();
+            localStorage.setItem('shoppingList', JSON.stringify(shoppingListPage.shoppingList));
+            
+            window.recipeFinder.showNotification('Shopping list generated from meal plan!', 'success');
+        }
+        
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            window.shoppingListPage = new ShoppingListPage();
+        });
+    </script>
+</body>
+</html>

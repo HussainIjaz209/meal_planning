@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Results - RecipeFinder</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&family=Dancing+Script:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Animation Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    
+    <!-- ECharts for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    
+    <!-- Custom Styles -->
+    <style>
+        :root {
+            --sage-green: #87A96B;
+            --warm-cream: #F7F5F3;
+            --charcoal: #2C3E50;
+            --terracotta: #D2691E;
+            --soft-gold: #F4E4BC;
+            --deep-forest: #355E3B;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--warm-cream);
+            color: var(--charcoal);
+        }
+        
+        .font-display {
+            font-family: 'Playfair Display', serif;
+        }
+        
+        .font-script {
+            font-family: 'Dancing Script', cursive;
+        }
+        
+        .recipe-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        
+        .recipe-card:hover {
+            transform: translateY(-8px) rotateX(5deg);
+            box-shadow: 0 20px 40px rgba(44, 62, 80, 0.15);
+        }
+        
+        .filter-sidebar {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.9);
+        }
+        
+        .filter-chip {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .filter-chip:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .filter-chip.active {
+            background: var(--sage-green);
+            color: white;
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--terracotta);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        .fade-in-up {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        
+        .stagger-item {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        
+        .range-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+        }
+        
+        .range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--sage-green);
+            cursor: pointer;
+        }
+        
+        .range-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--sage-green);
+            cursor: pointer;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-green-500 to-orange-500 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">RF</span>
+                    </div>
+                    <span class="font-display font-bold text-xl text-gray-800">RecipeFinder</span>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="index.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Home</a>
+                    <a href="search-results.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Recipes</a>
+                    <a href="meal-planner.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Meal Planner</a>
+                    <a href="shopping-list.html" class="nav-link text-gray-700 hover:text-gray-900 font-medium">Shopping List</a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button class="p-2 text-gray-600 hover:text-gray-900 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                        </svg>
+                    </button>
+                    <button class="bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-2 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 transform hover:scale-105">
+                        Sign In
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Search Header -->
+    <section class="pt-24 pb-8 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-8">
+                <h1 class="font-display text-4xl md:text-5xl font-bold text-gray-900 mb-4">Recipe Search Results</h1>
+                <p class="text-xl text-gray-600" id="search-summary">Discover delicious recipes based on your search</p>
+            </div>
+            
+            <!-- Search Bar -->
+            <div class="max-w-4xl mx-auto mb-8">
+                <div class="bg-white rounded-2xl p-6 shadow-lg border">
+                    <div class="flex flex-col lg:flex-row gap-4">
+                        <div class="flex-1">
+                            <input type="text" id="search-input" placeholder="Search for recipes..." 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-lg">
+                        </div>
+                        <div class="flex items-end space-x-2">
+                            <button onclick="performNewSearch()" class="bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-3 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 transform hover:scale-105 font-semibold">
+                                Search
+                            </button>
+                            <button onclick="clearFilters()" class="bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600 transition-all duration-300 font-semibold">
+                                Clear
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <section class="pb-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row gap-8">
+                <!-- Filter Sidebar -->
+                <div class="lg:w-1/4">
+                    <div class="filter-sidebar rounded-2xl p-6 shadow-lg border sticky top-24">
+                        <h3 class="font-display text-xl font-semibold mb-6">Filters</h3>
+                        
+                        <!-- Cuisine Type -->
+                        <div class="mb-6">
+                            <h4 class="font-semibold text-gray-900 mb-3">Cuisine</h4>
+                            <div class="space-y-2">
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="cuisine-filter rounded text-green-500" value="Italian">
+                                    <span class="ml-2 text-gray-700">Italian</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="cuisine-filter rounded text-green-500" value="Asian">
+                                    <span class="ml-2 text-gray-700">Asian</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="cuisine-filter rounded text-green-500" value="Mexican">
+                                    <span class="ml-2 text-gray-700">Mexican</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="cuisine-filter rounded text-green-500" value="American">
+                                    <span class="ml-2 text-gray-700">American</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="cuisine-filter rounded text-green-500" value="Mediterranean">
+                                    <span class="ml-2 text-gray-700">Mediterranean</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="cuisine-filter rounded text-green-500" value="Japanese">
+                                    <span class="ml-2 text-gray-700">Japanese</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- Cooking Time -->
+                        <div class="mb-6">
+                            <h4 class="font-semibold text-gray-900 mb-3">Cooking Time</h4>
+                            <div class="space-y-2">
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="time-filter rounded text-green-500" value="quick">
+                                    <span class="ml-2 text-gray-700">Under 30 minutes</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="time-filter rounded text-green-500" value="medium">
+                                    <span class="ml-2 text-gray-700">30-60 minutes</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="time-filter rounded text-green-500" value="long">
+                                    <span class="ml-2 text-gray-700">Over 1 hour</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- Dietary Preferences -->
+                        <div class="mb-6">
+                            <h4 class="font-semibold text-gray-900 mb-3">Dietary</h4>
+                            <div class="space-y-2">
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="dietary-filter rounded text-green-500" value="vegetarian">
+                                    <span class="ml-2 text-gray-700">Vegetarian</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="dietary-filter rounded text-green-500" value="vegan">
+                                    <span class="ml-2 text-gray-700">Vegan</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="dietary-filter rounded text-green-500" value="gluten-free">
+                                    <span class="ml-2 text-gray-700">Gluten-Free</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="dietary-filter rounded text-green-500" value="keto">
+                                    <span class="ml-2 text-gray-700">Keto</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="dietary-filter rounded text-green-500" value="healthy">
+                                    <span class="ml-2 text-gray-700">Healthy</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- Difficulty -->
+                        <div class="mb-6">
+                            <h4 class="font-semibold text-gray-900 mb-3">Difficulty</h4>
+                            <div class="space-y-2">
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="difficulty-filter rounded text-green-500" value="Easy">
+                                    <span class="ml-2 text-gray-700">Easy</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="difficulty-filter rounded text-green-500" value="Medium">
+                                    <span class="ml-2 text-gray-700">Medium</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="difficulty-filter rounded text-green-500" value="Hard">
+                                    <span class="ml-2 text-gray-700">Hard</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- Rating -->
+                        <div class="mb-6">
+                            <h4 class="font-semibold text-gray-900 mb-3">Minimum Rating</h4>
+                            <div class="space-y-2">
+                                <label class="flex items-center">
+                                    <input type="radio" name="rating" class="rating-filter text-green-500" value="4.5">
+                                    <span class="ml-2 text-gray-700">★★★★★ 4.5+</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="radio" name="rating" class="rating-filter text-green-500" value="4.0">
+                                    <span class="ml-2 text-gray-700">★★★★☆ 4.0+</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="radio" name="rating" class="rating-filter text-green-500" value="3.5">
+                                    <span class="ml-2 text-gray-700">★★★☆☆ 3.5+</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- Calories Range -->
+                        <div class="mb-6">
+                            <h4 class="font-semibold text-gray-900 mb-3">Calories per Serving</h4>
+                            <div class="px-2">
+                                <input type="range" id="calories-range" class="range-slider w-full" min="0" max="800" value="800">
+                                <div class="flex justify-between text-sm text-gray-600 mt-1">
+                                    <span>0</span>
+                                    <span id="calories-value">800+</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Results Grid -->
+                <div class="lg:w-3/4">
+                    <!-- Sort and View Options -->
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                        <div class="flex items-center space-x-4">
+                            <span class="text-gray-600">Sort by:</span>
+                            <select id="sort-select" class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500">
+                                <option value="relevance">Relevance</option>
+                                <option value="rating">Rating</option>
+                                <option value="time">Cooking Time</option>
+                                <option value="difficulty">Difficulty</option>
+                                <option value="calories">Calories</option>
+                            </select>
+                        </div>
+                        
+                        <div class="flex items-center space-x-2">
+                            <span class="text-gray-600">View:</span>
+                            <button id="grid-view" class="p-2 bg-green-500 text-white rounded-lg">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
+                                </svg>
+                            </button>
+                            <button id="list-view" class="p-2 bg-gray-200 text-gray-600 rounded-lg">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Results Count -->
+                    <div class="mb-6">
+                        <p class="text-gray-600" id="results-count">Loading recipes...</p>
+                    </div>
+                    
+                    <!-- Recipe Grid -->
+                    <div id="recipe-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                        <!-- Recipe cards will be populated by JavaScript -->
+                    </div>
+                    
+                    <!-- Pagination -->
+                    <div class="flex justify-center mt-12">
+                        <div class="flex items-center space-x-2" id="pagination">
+                            <!-- Pagination buttons will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <div class="flex items-center justify-center space-x-2 mb-4">
+                    <div class="w-8 h-8 bg-gradient-to-br from-green-500 to-orange-500 rounded-lg flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">RF</span>
+                    </div>
+                    <span class="font-display font-bold text-xl">RecipeFinder</span>
+                </div>
+                <p class="text-gray-400 mb-6">Discover, plan, and cook amazing meals every day</p>
+                <p class="text-sm text-gray-500">© 2024 RecipeFinder. All rights reserved. Made with ❤️ for food lovers everywhere.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+    <script>
+        // Search Results Page Specific JavaScript
+        class SearchResultsPage {
+            constructor() {
+                this.currentPage = 1;
+                this.itemsPerPage = 12;
+                this.viewMode = 'grid';
+                this.sortBy = 'relevance';
+                this.filters = {
+                    cuisine: [],
+                    time: [],
+                    dietary: [],
+                    difficulty: [],
+                    rating: null,
+                    maxCalories: 800
+                };
+                
+                this.init();
+            }
+            
+            init() {
+                this.loadSearchResults();
+                this.initializeEventListeners();
+                this.initializeAnimations();
+                this.updateCaloriesSlider();
+            }
+            
+            loadSearchResults() {
+                // Get search results from localStorage or use all recipes
+                const searchResults = JSON.parse(localStorage.getItem('searchResults') || '[]');
+                const searchQuery = localStorage.getItem('searchQuery') || '';
+                const searchFilters = JSON.parse(localStorage.getItem('searchFilters') || '[]');
+                
+                // Update search summary
+                const summaryElement = document.getElementById('search-summary');
+                if (searchQuery) {
+                    summaryElement.textContent = `Search results for "${searchQuery}"`;
+                }
+                
+                // Set search input value
+                const searchInput = document.getElementById('search-input');
+                if (searchInput && searchQuery) {
+                    searchInput.value = searchQuery;
+                }
+                
+                // Apply filters from search
+                if (searchFilters.length > 0) {
+                    searchFilters.forEach(filter => {
+                        const filterElement = document.querySelector(`[value="${filter}"]`);
+                        if (filterElement) {
+                            filterElement.checked = true;
+                            this.addFilter(filter);
+                        }
+                    });
+                }
+                
+                // Use search results or all recipes
+                this.allRecipes = searchResults.length > 0 ? searchResults : window.recipeFinder.recipes;
+                this.filteredRecipes = [...this.allRecipes];
+                
+                this.renderRecipes();
+                this.updateResultsCount();
+            }
+            
+            initializeEventListeners() {
+                // Search input
+                const searchInput = document.getElementById('search-input');
+                searchInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.performNewSearch();
+                    }
+                });
+                
+                // Filter checkboxes
+                document.querySelectorAll('.cuisine-filter').forEach(checkbox => {
+                    checkbox.addEventListener('change', (e) => this.handleFilterChange('cuisine', e.target.value, e.target.checked));
+                });
+                
+                document.querySelectorAll('.time-filter').forEach(checkbox => {
+                    checkbox.addEventListener('change', (e) => this.handleFilterChange('time', e.target.value, e.target.checked));
+                });
+                
+                document.querySelectorAll('.dietary-filter').forEach(checkbox => {
+                    checkbox.addEventListener('change', (e) => this.handleFilterChange('dietary', e.target.value, e.target.checked));
+                });
+                
+                document.querySelectorAll('.difficulty-filter').forEach(checkbox => {
+                    checkbox.addEventListener('change', (e) => this.handleFilterChange('difficulty', e.target.value, e.target.checked));
+                });
+                
+                document.querySelectorAll('.rating-filter').forEach(radio => {
+                    radio.addEventListener('change', (e) => this.handleRatingChange(e.target.value));
+                });
+                
+                // Calories slider
+                const caloriesSlider = document.getElementById('calories-range');
+                caloriesSlider.addEventListener('input', (e) => this.handleCaloriesChange(e.target.value));
+                
+                // Sort select
+                document.getElementById('sort-select').addEventListener('change', (e) => this.handleSortChange(e.target.value));
+                
+                // View mode buttons
+                document.getElementById('grid-view').addEventListener('click', () => this.setViewMode('grid'));
+                document.getElementById('list-view').addEventListener('click', () => this.setViewMode('list'));
+            }
+            
+            initializeAnimations() {
+                // Fade in animations
+                anime({
+                    targets: '.fade-in-up',
+                    opacity: [0, 1],
+                    translateY: [30, 0],
+                    duration: 800,
+                    delay: anime.stagger(100),
+                    easing: 'easeOutQuart'
+                });
+            }
+            
+            performNewSearch() {
+                const query = document.getElementById('search-input').value.trim();
+                if (!query) return;
+                
+                const results = window.recipeFinder.searchRecipes(query, this.getActiveFilters());
+                this.allRecipes = results;
+                this.filteredRecipes = [...results];
+                this.currentPage = 1;
+                
+                this.applyFilters();
+                this.renderRecipes();
+                this.updateResultsCount();
+                
+                // Update search summary
+                document.getElementById('search-summary').textContent = `Search results for "${query}"`;
+            }
+            
+            handleFilterChange(filterType, value, checked) {
+                if (checked) {
+                    this.addFilter(filterType, value);
+                } else {
+                    this.removeFilter(filterType, value);
+                }
+                
+                this.applyFilters();
+                this.renderRecipes();
+                this.updateResultsCount();
+            }
+            
+            handleRatingChange(value) {
+                this.filters.rating = parseFloat(value);
+                this.applyFilters();
+                this.renderRecipes();
+                this.updateResultsCount();
+            }
+            
+            handleCaloriesChange(value) {
+                this.filters.maxCalories = parseInt(value);
+                document.getElementById('calories-value').textContent = value == 800 ? '800+' : value;
+                this.applyFilters();
+                this.renderRecipes();
+                this.updateResultsCount();
+            }
+            
+            handleSortChange(value) {
+                this.sortBy = value;
+                this.sortRecipes();
+                this.renderRecipes();
+            }
+            
+            addFilter(type, value) {
+                if (!this.filters[type].includes(value)) {
+                    this.filters[type].push(value);
+                }
+            }
+            
+            removeFilter(type, value) {
+                const index = this.filters[type].indexOf(value);
+                if (index > -1) {
+                    this.filters[type].splice(index, 1);
+                }
+            }
+            
+            getActiveFilters() {
+                const activeFilters = [];
+                
+                ['cuisine', 'time', 'dietary', 'difficulty'].forEach(type => {
+                    this.filters[type].forEach(value => activeFilters.push(value));
+                });
+                
+                return activeFilters;
+            }
+            
+            applyFilters() {
+                this.filteredRecipes = this.allRecipes.filter(recipe => {
+                    // Cuisine filter
+                    if (this.filters.cuisine.length > 0 && !this.filters.cuisine.includes(recipe.cuisine)) {
+                        return false;
+                    }
+                    
+                    // Time filter
+                    if (this.filters.time.length > 0) {
+                        const matchesTime = this.filters.time.some(timeFilter => {
+                            switch (timeFilter) {
+                                case 'quick': return recipe.cookTime <= 30;
+                                case 'medium': return recipe.cookTime > 30 && recipe.cookTime <= 60;
+                                case 'long': return recipe.cookTime > 60;
+                                default: return true;
+                            }
+                        });
+                        if (!matchesTime) return false;
+                    }
+                    
+                    // Dietary filter
+                    if (this.filters.dietary.length > 0) {
+                        const matchesDietary = this.filters.dietary.every(dietaryFilter => {
+                            return recipe.dietary.includes(dietaryFilter);
+                        });
+                        if (!matchesDietary) return false;
+                    }
+                    
+                    // Difficulty filter
+                    if (this.filters.difficulty.length > 0 && !this.filters.difficulty.includes(recipe.difficulty)) {
+                        return false;
+                    }
+                    
+                    // Rating filter
+                    if (this.filters.rating && recipe.rating < this.filters.rating) {
+                        return false;
+                    }
+                    
+                    // Calories filter
+                    if (recipe.calories > this.filters.maxCalories) {
+                        return false;
+                    }
+                    
+                    return true;
+                });
+                
+                this.sortRecipes();
+            }
+            
+            sortRecipes() {
+                switch (this.sortBy) {
+                    case 'rating':
+                        this.filteredRecipes.sort((a, b) => b.rating - a.rating);
+                        break;
+                    case 'time':
+                        this.filteredRecipes.sort((a, b) => a.cookTime - b.cookTime);
+                        break;
+                    case 'difficulty':
+                        const difficultyOrder = { 'Easy': 1, 'Medium': 2, 'Hard': 3 };
+                        this.filteredRecipes.sort((a, b) => difficultyOrder[a.difficulty] - difficultyOrder[b.difficulty]);
+                        break;
+                    case 'calories':
+                        this.filteredRecipes.sort((a, b) => a.calories - b.calories);
+                        break;
+                    default:
+                        // Keep original order for relevance
+                        break;
+                }
+            }
+            
+            renderRecipes() {
+                const grid = document.getElementById('recipe-grid');
+                const startIndex = (this.currentPage - 1) * this.itemsPerPage;
+                const endIndex = startIndex + this.itemsPerPage;
+                const recipesToShow = this.filteredRecipes.slice(startIndex, endIndex);
+                
+                if (recipesToShow.length === 0) {
+                    grid.innerHTML = `
+                        <div class="col-span-full text-center py-12">
+                            <div class="text-6xl mb-4">🔍</div>
+                            <h3 class="text-2xl font-semibold text-gray-900 mb-2">No recipes found</h3>
+                            <p class="text-gray-600">Try adjusting your filters or search terms</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                grid.innerHTML = recipesToShow.map(recipe => this.createRecipeCard(recipe)).join('');
+                
+                // Add stagger animation to new cards
+                anime({
+                    targets: '.recipe-card',
+                    opacity: [0, 1],
+                    translateY: [20, 0],
+                    duration: 600,
+                    delay: anime.stagger(100),
+                    easing: 'easeOutQuart'
+                });
+                
+                this.renderPagination();
+            }
+            
+            createRecipeCard(recipe) {
+                const isFavorite = window.recipeFinder.favorites.includes(recipe.id);
+                const dietaryTags = recipe.dietary.slice(0, 2).map(diet => {
+                    const colors = {
+                        'vegetarian': 'text-green-600',
+                        'vegan': 'text-green-700',
+                        'gluten-free': 'text-blue-600',
+                        'keto': 'text-purple-600',
+                        'healthy': 'text-orange-600'
+                    };
+                    return `<span class="text-xs font-medium ${colors[diet] || 'text-gray-600'}">${diet}</span>`;
+                }).join('');
+                
+                return `
+                    <div class="recipe-card bg-white rounded-2xl shadow-lg overflow-hidden stagger-item">
+                        <div class="relative">
+                            <img src="${recipe.image}" alt="${recipe.title}" class="w-full h-48 object-cover">
+                            <button onclick="toggleFavorite(${recipe.id})" class="absolute top-3 right-3 p-2 bg-white/80 rounded-full backdrop-blur-sm transition-colors">
+                                <svg class="w-5 h-5 ${isFavorite ? 'text-red-500' : 'text-gray-400'}" fill="${isFavorite ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="p-6">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex space-x-2">
+                                    ${dietaryTags}
+                                </div>
+                                <span class="text-sm text-gray-500">${recipe.cookTime} min</span>
+                            </div>
+                            <h3 class="font-display text-xl font-semibold mb-2">${recipe.title}</h3>
+                            <p class="text-gray-600 text-sm mb-4 line-clamp-2">${this.getRecipeDescription(recipe)}</p>
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="flex items-center space-x-1">
+                                    <span class="text-yellow-400">${this.generateStars(recipe.rating)}</span>
+                                    <span class="text-sm text-gray-500">(${recipe.rating})</span>
+                                </div>
+                                <span class="text-sm font-medium text-gray-700">${recipe.calories} cal</span>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button onclick="viewRecipe(${recipe.id})" class="flex-1 bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors text-sm font-medium">
+                                    View Recipe
+                                </button>
+                                <button onclick="quickAddToMealPlan(${recipe.id})" class="bg-gray-200 text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-300 transition-colors text-sm">
+                                    + Plan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            generateStars(rating) {
+                const fullStars = Math.floor(rating);
+                const hasHalfStar = rating % 1 >= 0.5;
+                let stars = '★'.repeat(fullStars);
+                if (hasHalfStar) stars += '☆';
+                stars += '☆'.repeat(5 - Math.ceil(rating));
+                return stars;
+            }
+            
+            getRecipeDescription(recipe) {
+                const descriptions = {
+                    1: "Fresh vegetables, quinoa, and feta cheese tossed in a lemon vinaigrette",
+                    2: "Colorful vegetables wok-tossed with ginger, garlic, and soy sauce",
+                    3: "Homemade dough with fresh mozzarella, basil, and tomato sauce",
+                    4: "Rich pork broth with noodles, soft-boiled egg, and green onions",
+                    5: "Juicy ribeye with herb butter and roasted vegetables",
+                    6: "Spicy green curry with coconut milk, chicken, and fresh vegetables",
+                    7: "Fresh fish and vegetables with wasabi and soy sauce",
+                    8: "Seasoned beef in corn tortillas with onion, cilantro, and lime",
+                    9: "Warm chocolate cake with a molten center and powdered sugar",
+                    10: "Crispy battered fish with golden chips and malt vinegar"
+                };
+                return descriptions[recipe.id] || "Delicious recipe with fresh ingredients and amazing flavors";
+            }
+            
+            renderPagination() {
+                const totalPages = Math.ceil(this.filteredRecipes.length / this.itemsPerPage);
+                const pagination = document.getElementById('pagination');
+                
+                if (totalPages <= 1) {
+                    pagination.innerHTML = '';
+                    return;
+                }
+                
+                let paginationHTML = '';
+                
+                // Previous button
+                if (this.currentPage > 1) {
+                    paginationHTML += `<button onclick="searchResultsPage.changePage(${this.currentPage - 1})" class="px-3 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Previous</button>`;
+                }
+                
+                // Page numbers
+                for (let i = 1; i <= totalPages; i++) {
+                    if (i === this.currentPage) {
+                        paginationHTML += `<button class="px-3 py-2 bg-green-500 text-white rounded-lg">${i}</button>`;
+                    } else if (Math.abs(i - this.currentPage) <= 2 || i === 1 || i === totalPages) {
+                        paginationHTML += `<button onclick="searchResultsPage.changePage(${i})" class="px-3 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">${i}</button>`;
+                    } else if (Math.abs(i - this.currentPage) === 3) {
+                        paginationHTML += `<span class="px-3 py-2">...</span>`;
+                    }
+                }
+                
+                // Next button
+                if (this.currentPage < totalPages) {
+                    paginationHTML += `<button onclick="searchResultsPage.changePage(${this.currentPage + 1})" class="px-3 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Next</button>`;
+                }
+                
+                pagination.innerHTML = paginationHTML;
+            }
+            
+            changePage(page) {
+                this.currentPage = page;
+                this.renderRecipes();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            
+            setViewMode(mode) {
+                this.viewMode = mode;
+                const gridView = document.getElementById('grid-view');
+                const listView = document.getElementById('list-view');
+                const recipeGrid = document.getElementById('recipe-grid');
+                
+                if (mode === 'grid') {
+                    gridView.className = 'p-2 bg-green-500 text-white rounded-lg';
+                    listView.className = 'p-2 bg-gray-200 text-gray-600 rounded-lg';
+                    recipeGrid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6';
+                } else {
+                    gridView.className = 'p-2 bg-gray-200 text-gray-600 rounded-lg';
+                    listView.className = 'p-2 bg-green-500 text-white rounded-lg';
+                    recipeGrid.className = 'grid grid-cols-1 gap-6';
+                }
+                
+                this.renderRecipes();
+            }
+            
+            updateResultsCount() {
+                const count = this.filteredRecipes.length;
+                const countElement = document.getElementById('results-count');
+                countElement.textContent = `Found ${count} recipe${count !== 1 ? 's' : ''}`;
+            }
+            
+            updateCaloriesSlider() {
+                const slider = document.getElementById('calories-range');
+                const valueDisplay = document.getElementById('calories-value');
+                
+                slider.addEventListener('input', (e) => {
+                    const value = e.target.value;
+                    valueDisplay.textContent = value == 800 ? '800+' : value;
+                });
+            }
+        }
+        
+        // Global functions
+        function performNewSearch() {
+            if (window.searchResultsPage) {
+                window.searchResultsPage.performNewSearch();
+            }
+        }
+        
+        function viewRecipe(recipeId) {
+            localStorage.setItem('selectedRecipe', recipeId);
+            window.location.href = 'recipe-detail.html';
+        }
+        
+        function quickAddToMealPlan(recipeId) {
+            window.recipeFinder.showNotification('Feature coming soon! Visit the Meal Planner page to add recipes.', 'info');
+        }
+        
+        function clearFilters() {
+            // Reset all filters
+            document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+                checkbox.checked = false;
+            });
+            
+            document.querySelectorAll('input[type="radio"]').forEach(radio => {
+                radio.checked = false;
+            });
+            
+            document.getElementById('calories-range').value = 800;
+            document.getElementById('calories-value').textContent = '800+';
+            
+            if (window.searchResultsPage) {
+                window.searchResultsPage.filters = {
+                    cuisine: [],
+                    time: [],
+                    dietary: [],
+                    difficulty: [],
+                    rating: null,
+                    maxCalories: 800
+                };
+                window.searchResultsPage.applyFilters();
+                window.searchResultsPage.renderRecipes();
+                window.searchResultsPage.updateResultsCount();
+            }
+        }
+        
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            window.searchResultsPage = new SearchResultsPage();
+        });
+    </script>
+</body>
+</html>
